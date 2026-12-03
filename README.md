@@ -27,6 +27,8 @@ QueryMind is a FastAPI application that converts natural-language analytics ques
 - LLM-assisted SQL correction for eligible execution failures
 - JSONL audit trail and security-event feed
 - Pytest API and security tests
+- Deterministic synthetic retail analytics data pack (customers, orders, products, support, sessions)
+- Configurable SQLite database path via `QUERYMIND_DATABASE_PATH`
 - GitHub Actions workflow and Docker packaging
 
 ## Architecture
@@ -107,6 +109,18 @@ $headers = @{ "X-API-Key" = "YOUR_VIEWER_API_KEY" }
 $body = @{ question = "Show employee names" } | ConvertTo-Json
 Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8010/query -Headers $headers -ContentType "application/json" -Body $body
 ```
+
+## Real-world retail analytics demo
+
+Generate a reproducible synthetic retail database and point QueryMind at it:
+
+```powershell
+python app/demo/seed_retail_demo.py
+$env:QUERYMIND_DATABASE_PATH = (Resolve-Path app/demo/retail_analytics.db).Path
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8010 --env-file app/.env
+```
+
+The dataset contains customers, products, orders, order items, support tickets, and web sessions. It is synthetic and intended for engineering demonstrations. Example business use cases include monthly revenue, product margin, repeat purchase, inactive-customer analysis, channel conversion, and support quality. See [the retail demo guide](app/demo/README.md) for sample questions and a Power BI / Tableau workflow. Native BI connectors and scheduled refresh are not implemented yet.
 
 ## Docker
 
