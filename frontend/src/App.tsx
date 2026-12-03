@@ -18,6 +18,10 @@ type QueryPayload = {
   attempts?: Array<Record<string, unknown>>;
 };
 type Health = { status?: string; service?: string; version?: string };
+type Readiness = {
+  status?: "ready" | "not_ready";
+  checks?: { authentication?: boolean; database?: boolean; frontend?: boolean };
+};
 type Access = {
   authenticated?: boolean; current_role?: string; role?: string;
   database_access?: string; query_only?: boolean; maximum_rows?: number;
@@ -92,6 +96,7 @@ export default function App() {
   const [page, setPage] = useState("overview");
   const [health, setHealth] = useState<"online" | "offline" | "checking">("checking");
   const [healthInfo, setHealthInfo] = useState<Health | null>(null);
+  const [readiness, setReadiness] = useState<Readiness | null>(null);
   const [apiKey, setApiKey] = useState("");
   const [question, setQuestion] = useState("");
   const [busy, setBusy] = useState(false);
@@ -120,8 +125,15 @@ export default function App() {
       const data = await response.json() as Health;
       setHealthInfo(data);
       setHealth("online");
+      try {
+        const readyResponse = await fetch("/ready");
+        setReadiness(await readyResponse.json() as Readiness);
+      } catch {
+        setReadiness(null);
+      }
     } catch {
       setHealthInfo(null);
+      setReadiness(null);
       setHealth("offline");
     }
   };
@@ -331,9 +343,9 @@ export default function App() {
           <section className="content-grid lower-grid">
             <article className="surface">
               <div className="surface-heading compact"><div><span className="section-kicker">PLATFORM SERVICES</span><h3>System readiness</h3></div><button className="icon-button" onClick={() => void checkHealth()} title="Refresh"><RefreshCw size={15}/></button></div>
-              <div className="service-row"><div className="service-icon cyan"><Activity size={16}/></div><div className="service-copy"><strong>FastAPI service</strong><span>{healthInfo?.service ?? "QueryMind API"}</span></div><span className={`service-state ${health}`}>{health}</span></div>
-              <div className="service-row"><div className="service-icon blue"><Database size={16}/></div><div className="service-copy"><strong>Governed query engine</strong><span>Authenticated POST /query</span></div><span className="service-state neutral">Available</span></div>
-              <div className="service-row"><div className="service-icon green"><ShieldCheck size={16}/></div><div className="service-copy"><strong>Access controls</strong><span>Role and permission endpoint</span></div><span className="service-state neutral">Server-side</span></div>
+              <div className="service-row"><div className="service-icon cyan"><Activity size={16}/></div><div className="service-copy"><strong>FastAPI liveness</strong><span>{healthInfo?.service ?? "QueryMind API"}</span></div><span className={`service-state ${health}`}>{health}</span></div>
+              <div className="service-row"><div className="service-icon blue"><Database size={16}/></div><div className="service-copy"><strong>Database readiness</strong><span>Read-only database connectivity</span></div><span className={`service-state ${readiness?.checks?.database ? "online" : "offline"}`}>{readiness?.checks?.database ? "ready" : readiness ? "not ready" : "unknown"}</span></div>
+              <div className="service-row"><div className="service-icon green"><ShieldCheck size={16}/></div><div className="service-copy"><strong>Authentication configuration</strong><span>Server-side API key configuration</span></div><span className={`service-state ${readiness?.checks?.authentication ? "online" : "offline"}`}>{readiness?.checks?.authentication ? "configured" : readiness ? "missing" : "unknown"}</span></div>
             </article>
             <article className="surface">
               <div className="surface-heading compact"><div><span className="section-kicker">LATEST RESPONSE</span><h3>Query intelligence</h3></div><span className="response-tag">{queryResult ? "RECEIVED" : "AWAITING QUERY"}</span></div>
