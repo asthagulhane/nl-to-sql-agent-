@@ -1,6 +1,7 @@
 import sqlite3
 
 from app.demo.seed_retail_demo import build_database
+from app.app.llm_service import get_schema
 
 
 def test_retail_demo_generator_creates_reproducible_analytics_schema(tmp_path):
@@ -39,6 +40,13 @@ def test_retail_demo_generator_creates_reproducible_analytics_schema(tmp_path):
         assert connection.execute(
             "SELECT COUNT(*) FROM vw_product_performance"
         ).fetchone()[0] > 0
+
+        schema = get_schema(str(database_path))
+        assert "View 'vw_order_revenue'" in schema
+        assert "View 'vw_customer_lifecycle'" in schema
+        assert "View 'vw_product_performance'" in schema
+        assert "View 'vw_channel_conversion'" in schema
+        assert "View 'vw_support_quality'" in schema
         revenue = connection.execute(
             """
             SELECT ROUND(SUM(oi.quantity * oi.unit_price *
