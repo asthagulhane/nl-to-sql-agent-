@@ -148,7 +148,7 @@ def validate_sql_candidate(sql: str) -> tuple[bool, str]:
             next_char = value[index + 1] if index + 1 < len(value) else ""
 
             if quote == "line_comment":
-                if char == "\\n":
+                if char == "\n":
                     quote = None
                 index += 1
                 continue
@@ -165,7 +165,7 @@ def validate_sql_candidate(sql: str) -> tuple[bool, str]:
                         index += 2
                         continue
                     quote = None
-                elif char == "\\\\" and quote == "'":
+                elif char == "\\" and quote == "'":
                     index += 2
                     continue
                 index += 1
