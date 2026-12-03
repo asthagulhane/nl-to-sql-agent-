@@ -18,6 +18,27 @@ def test_retail_demo_generator_creates_reproducible_analytics_schema(tmp_path):
     try:
         violations = connection.execute("PRAGMA foreign_key_check").fetchall()
         assert violations == []
+
+        views = {
+            row[0]
+            for row in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'view'"
+            )
+        }
+        assert views == {
+            "vw_order_revenue",
+            "vw_customer_lifecycle",
+            "vw_product_performance",
+            "vw_channel_conversion",
+            "vw_support_quality",
+        }
+
+        assert connection.execute(
+            "SELECT COUNT(*) FROM vw_customer_lifecycle"
+        ).fetchone()[0] == 600
+        assert connection.execute(
+            "SELECT COUNT(*) FROM vw_product_performance"
+        ).fetchone()[0] > 0
         revenue = connection.execute(
             """
             SELECT ROUND(SUM(oi.quantity * oi.unit_price *
