@@ -8,6 +8,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 from fastapi import FastAPI, Header, HTTPException, Query, Request
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict
 
 
@@ -50,8 +51,17 @@ app = FastAPI(
     version="1.2.0",
 )
 
+if FRONTEND_ASSETS_PATH.is_dir():
+    app.mount(
+        "/assets",
+        StaticFiles(directory=str(FRONTEND_ASSETS_PATH)),
+        name="frontend-assets",
+    )
+
 FRONTEND_PATH = BASE_DIR / "app" / "index.html"
 REGRESSION_RESULTS_PATH = BASE_DIR / "regression" / "regression_results.json"
+FRONTEND_DIST_PATH = BASE_DIR / "frontend_dist"
+FRONTEND_ASSETS_PATH = FRONTEND_DIST_PATH / "assets"
 
 
 @app.middleware("http")
@@ -97,6 +107,10 @@ def health_check():
 
 @app.get("/ui")
 def serve_frontend():
+    built_frontend = FRONTEND_DIST_PATH / "index.html"
+    if built_frontend.is_file():
+        return FileResponse(str(built_frontend))
+
     if not FRONTEND_PATH.is_file():
         raise HTTPException(
             status_code=404,
