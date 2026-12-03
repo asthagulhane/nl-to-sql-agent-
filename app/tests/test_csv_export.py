@@ -73,7 +73,7 @@ def test_query_defaults_to_json_response(monkeypatch):
     response = TestClient(main.app).post(
         "/query",
         headers={"X-API-Key": "viewer-csv-test-key"},
-        json={"question": "Show a value"},
+        json={"question": "Show customer feedback"},
     )
 
     assert response.status_code == 200
