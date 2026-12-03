@@ -169,9 +169,6 @@ def validate_sql_candidate(sql: str) -> tuple[bool, str]:
                         index += 2
                         continue
                     quote = None
-                elif char == "\\" and quote == "'":
-                    index += 2
-                    continue
                 index += 1
                 continue
             if quote == "]":
