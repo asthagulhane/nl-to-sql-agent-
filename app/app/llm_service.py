@@ -19,8 +19,11 @@ from app.app.semantic_layer import build_semantic_context
 # Environment configuration
 # ---------------------------------------------------------
 
-DATABASE_PATH = str(
-    Path(__file__).resolve().parents[1] / "sample.db"
+# Allow operators to select a mounted database without changing code.
+# Relative paths resolve from the process working directory; Docker uses /app.
+DATABASE_PATH = os.getenv(
+    "QUERYMIND_DATABASE_PATH",
+    str(Path(__file__).resolve().parents[1] / "sample.db"),
 )
 
 ENV_PATH = os.path.abspath(
