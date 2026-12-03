@@ -100,6 +100,71 @@ def build_database(output: Path) -> dict[str, int]:
                 ON support_tickets(customer_id, created_date);
             CREATE INDEX idx_sessions_date_channel
                 ON web_sessions(session_date, channel);
+
+            CREATE VIEW vw_order_revenue AS
+            SELECT
+                o.order_id,
+                o.customer_id,
+                o.order_date,
+                o.channel,
+                SUM(oi.quantity * oi.unit_price) AS gross_revenue,
+                SUM(oi.quantity * oi.unit_price * oi.discount_pct) AS discount_amount,
+                SUM(oi.quantity * oi.unit_price * (1 - oi.discount_pct)) AS net_revenue,
+                SUM(oi.quantity * (oi.unit_price * (1 - oi.discount_pct) - p.unit_cost)) AS gross_profit
+            FROM orders AS o
+            JOIN order_items AS oi ON oi.order_id = o.order_id
+            JOIN products AS p ON p.product_id = oi.product_id
+            WHERE o.status = 'completed'
+            GROUP BY o.order_id, o.customer_id, o.order_date, o.channel;
+
+            CREATE VIEW vw_customer_lifecycle AS
+            SELECT
+                c.customer_id,
+                c.customer_name,
+                c.region,
+                c.segment,
+                c.signup_date,
+                COUNT(DISTINCT o.order_id) AS completed_order_count,
+                MAX(o.order_date) AS last_order_date,
+                COALESCE(SUM(r.net_revenue), 0) AS lifetime_net_revenue
+            FROM customers AS c
+            LEFT JOIN orders AS o
+                ON o.customer_id = c.customer_id AND o.status = 'completed'
+            LEFT JOIN vw_order_revenue AS r ON r.order_id = o.order_id
+            GROUP BY c.customer_id, c.customer_name, c.region, c.segment, c.signup_date;
+
+            CREATE VIEW vw_product_performance AS
+            SELECT
+                p.product_id,
+                p.product_name,
+                p.category,
+                SUM(oi.quantity) AS units_sold,
+                SUM(oi.quantity * oi.unit_price * (1 - oi.discount_pct)) AS net_revenue,
+                SUM(oi.quantity * (oi.unit_price * (1 - oi.discount_pct) - p.unit_cost)) AS gross_profit
+            FROM products AS p
+            JOIN order_items AS oi ON oi.product_id = p.product_id
+            JOIN orders AS o ON o.order_id = oi.order_id
+            WHERE o.status = 'completed'
+            GROUP BY p.product_id, p.product_name, p.category;
+
+            CREATE VIEW vw_channel_conversion AS
+            SELECT
+                channel,
+                device,
+                COUNT(*) AS session_count,
+                SUM(converted) AS converted_sessions,
+                ROUND(100.0 * SUM(converted) / NULLIF(COUNT(*), 0), 2) AS conversion_rate_pct
+            FROM web_sessions
+            GROUP BY channel, device;
+
+            CREATE VIEW vw_support_quality AS
+            SELECT
+                category,
+                COUNT(*) AS ticket_count,
+                SUM(CASE WHEN status = 'resolved' THEN 1 ELSE 0 END) AS resolved_tickets,
+                ROUND(AVG(satisfaction_score), 2) AS average_satisfaction
+            FROM support_tickets
+            GROUP BY category;
             """
         )
 
