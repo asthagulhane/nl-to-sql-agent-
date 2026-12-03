@@ -65,7 +65,7 @@ Result masking --> JSON response
 - Python 3.11, FastAPI, SQLite
 - Groq model API
 - FAISS, sentence-transformers
-- HTML, CSS and vanilla JavaScript
+- React 19, TypeScript, Vite and responsive CSS
 - pytest, GitHub Actions, Docker
 
 ## Run locally
@@ -75,7 +75,7 @@ Run commands from the repository root.
 1. Create the local environment file:
 
    ```powershell
-   Copy-Item app/.env.example .env
+   Copy-Item app/.env.example app/.env
    ```
 
 2. Edit `app/.env` with your Groq API key and separate long random API keys for the roles you want to use. Never commit or share this file.
@@ -95,10 +95,10 @@ Run commands from the repository root.
 5. Start the API:
 
    ```powershell
-   python -m uvicorn app.main:app --host 127.0.0.1 --port 8010 --env-file .env
+   python -m uvicorn app.main:app --host 127.0.0.1 --port 8010 --env-file app/.env
    ```
 
-6. Build the React frontend with `cd frontend; npm install; npm run build` before starting the API if you want `/ui` to serve the React dashboard locally. Otherwise `/ui` falls back to the legacy HTML interface. The Docker image builds and packages the React frontend automatically. Open [http://127.0.0.1:8010/ui](http://127.0.0.1:8010/ui). The liveness endpoint is [http://127.0.0.1:8010/health](http://127.0.0.1:8010/health).
+6. Build the React frontend with `cd frontend; npm install; npm run build` before starting the API if you want `/ui` to serve the React dashboard locally. Otherwise `/ui` falls back to the legacy HTML interface. The Docker image builds and packages the React frontend automatically. Open [http://127.0.0.1:8010/ui](http://127.0.0.1:8010/ui). The liveness endpoint is [http://127.0.0.1:8010/health](http://127.0.0.1:8010/health); dependency readiness is [http://127.0.0.1:8010/ready](http://127.0.0.1:8010/ready).
 
 ### Example PowerShell API request
 
@@ -114,7 +114,7 @@ Build and run:
 
 ```bash
 docker build -t querymind .
-docker run --rm -p 8000:8000 --env-file .env querymind
+docker run --rm -p 8000:8000 --env-file app/.env querymind
 ```
 
 The image runs as a non-root user. Review the Dockerfile and [SECURITY.md](SECURITY.md) before exposing the service.
