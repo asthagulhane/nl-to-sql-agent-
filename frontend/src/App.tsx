@@ -88,6 +88,9 @@ export default function App() {
   const [queryError, setQueryError] = useState("");
   const [access, setAccess] = useState<Access | null>(null);
   const [securityEvents, setSecurityEvents] = useState<EventResponse | null>(null);
+  const [auditEvents, setAuditEvents] = useState<EventResponse | null>(null);
+  const [auditAccessDenied, setAuditAccessDenied] = useState(false);
+  const [auditError, setAuditError] = useState("");
   const [connectionError, setConnectionError] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
@@ -114,6 +117,26 @@ export default function App() {
     return () => window.clearInterval(timer);
   }, []);
 
+  const loadAuditEvents = async (key = apiKey.trim()) => {
+    if (!key) return;
+    setAuditError("");
+    try {
+      const response = await fetch("/api/audit?limit=50", {
+        headers: { "X-API-Key": key }
+      });
+      if (response.status === 403) {
+        setAuditEvents(null);
+        setAuditAccessDenied(true);
+        return;
+      }
+      if (!response.ok) throw new Error(`Audit request failed (HTTP ${response.status}).`);
+      setAuditEvents(await response.json() as EventResponse);
+      setAuditAccessDenied(false);
+    } catch (error) {
+      setAuditError(error instanceof Error ? error.message : "Could not load audit events.");
+    }
+  };
+
   const authenticate = async () => {
     if (!apiKey.trim()) {
       setConnectionError("Enter your API key to authenticate with the backend.");
@@ -130,7 +153,14 @@ export default function App() {
         fetch("/api/security-events?limit=20", { headers: { "X-API-Key": apiKey.trim() } })
       ]);
       if (securityResponse.ok) setSecurityEvents(await securityResponse.json() as EventResponse);
-      if (!auditResponse.ok && auditResponse.status !== 403) {
+      else if (securityResponse.status === 403) setSecurityEvents(null);
+      if (auditResponse.ok) {
+        setAuditEvents(await auditResponse.json() as EventResponse);
+        setAuditAccessDenied(false);
+      } else if (auditResponse.status === 403) {
+        setAuditEvents(null);
+        setAuditAccessDenied(true);
+      } else {
         setConnectionError("Authenticated, but the audit endpoint could not be loaded.");
       }
     } catch (error) {
@@ -161,6 +191,7 @@ export default function App() {
       }
       setQueryResult(payload as QueryPayload);
       if (payload.error) setQueryError(payload.error);
+      await loadAuditEvents(apiKey.trim());
     } catch (error) {
       setQueryError(error instanceof Error ? error.message : "The query request failed.");
     } finally {
@@ -309,7 +340,37 @@ export default function App() {
           </article>
         </section>}
 
-        {page !== "overview" && page !== "studio" && page !== "security" && <section className="surface module-surface">
+        {page === "observability" && <section className="surface studio-surface">
+          <div className="surface-heading">
+            <div><span className="section-kicker">LIVE BACKEND AUDIT LOG</span><h3>Query activity and execution outcomes</h3><p>Recent events returned by the administrator-only /api/audit endpoint.</p></div>
+            <button className="secondary-button" onClick={() => void loadAuditEvents()} disabled={!apiKey.trim()}><RefreshCw size={14}/> Refresh telemetry</button>
+          </div>
+          {auditError && <div className="inline-error">{auditError}</div>}
+          {auditAccessDenied && <div className="notice">Your API key is authenticated, but this role does not have administrator access to audit records.</div>}
+          {!access && <div className="empty-state"><div className="empty-icon"><Radio size={21}/></div><p>Authenticate with an administrator API key to inspect query audit events.</p></div>}
+          {access && !auditAccessDenied && !auditError && <>
+            <div className="response-summary">
+              <div className="response-number">{auditEvents?.count ?? 0}</div>
+              <div><strong>Recent audit events</strong><span>Latest {auditEvents?.events?.length ?? 0} records · newest first</span></div>
+            </div>
+            {auditEvents?.events?.length ? <div className="table-scroll" style={{ marginTop: 16 }}>
+              <table className="data-table">
+                <thead><tr><th>Timestamp</th><th>Role</th><th>Business question</th><th>Outcome</th><th>Rows</th><th>Duration</th><th>Request ID</th></tr></thead>
+                <tbody>{auditEvents.events.map((event, index) => <tr key={String(event.request_id ?? index)}>
+                  <td>{String(event.timestamp ?? "—")}</td>
+                  <td>{String(event.role ?? "—")}</td>
+                  <td style={{ whiteSpace: "normal", minWidth: 220 }}>{String(event.question ?? "—")}</td>
+                  <td><span className={event.success ? "service-state online" : "service-state offline"}>{event.success ? "Success" : "Failed"}</span></td>
+                  <td>{String(event.row_count ?? "—")}</td>
+                  <td>{event.duration_ms === null || event.duration_ms === undefined ? "—" : `${String(event.duration_ms)} ms`}</td>
+                  <td><code>{String(event.request_id ?? "—")}</code></td>
+                </tr>)}</tbody>
+              </table>
+            </div> : <div className="empty-state"><div className="empty-icon"><Activity size={21}/></div><p>No audit events have been recorded yet. Run a query in Intelligence Studio and refresh this view.</p></div>}
+          </>}
+        </section>}
+
+        {page !== "overview" && page !== "studio" && page !== "security" && page !== "observability" && <section className="surface module-surface">
           <div className="module-illustration"><div className="module-orbit"><Sparkles size={31}/></div></div>
           <span className="section-kicker">CAPABILITY WORKSPACE</span>
           <h2>{current.title}</h2>
