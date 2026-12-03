@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   Activity, ArrowUpRight, Bot, BrainCircuit,
   ChevronDown, CircleHelp, Command, Database, Download, Gauge, GitBranch, Layers3,
-  LockKeyhole, Menu, Network, Play, Radio, RefreshCw, Search, ShieldCheck, Sparkles,
+  LockKeyhole, Menu, Network, Play, Radio, RefreshCw, ShieldCheck, Sparkles,
   Workflow, X, Zap
 } from "lucide-react";
 
