@@ -7,7 +7,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, Header, HTTPException, Query, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict
 
@@ -22,7 +22,7 @@ PROJECT_ROOT = BASE_DIR.parent
 # Load environment variables before importing modules that use API keys.
 load_dotenv(PROJECT_ROOT / ".env", override=False)
 
-from app.app.llm_service import generate_and_run
+from app.app.llm_service import DATABASE_PATH, generate_and_run
 from app.app.governance import (
     mask_results,
     log_audit_entry,
@@ -34,6 +34,7 @@ from app.app.security import (
     enforce_rate_limit,
     rate_limiter,
     security_events,
+    open_readonly_connection,
 )
 
 
@@ -108,6 +109,48 @@ def read_root():
 def health_check():
     """Lightweight liveness endpoint for deployments and uptime checks."""
     return {"status": "healthy", "service": "QueryMind", "version": app.version}
+
+
+@app.get("/ready")
+def readiness_check():
+    """Check whether critical dependencies are available to serve queries."""
+    checks = {
+        "authentication": any(
+            os.getenv(name)
+            for name in (
+                "QUERYMIND_ADMIN_API_KEY",
+                "QUERYMIND_ANALYST_API_KEY",
+                "QUERYMIND_VIEWER_API_KEY",
+                "QUERYMIND_API_KEY",
+            )
+        ),
+        "database": False,
+        "frontend": (
+            (FRONTEND_DIST_PATH / "index.html").is_file()
+            or FRONTEND_PATH.is_file()
+        ),
+    }
+
+    try:
+        with open_readonly_connection(DATABASE_PATH, role="admin") as connection:
+            connection.execute("SELECT 1").fetchone()
+        checks["database"] = True
+    except (OSError, RuntimeError, ValueError):
+        checks["database"] = False
+    except Exception:
+        checks["database"] = False
+
+    ready = checks["authentication"] and checks["database"]
+    payload = {
+        "status": "ready" if ready else "not_ready",
+        "service": "QueryMind",
+        "version": app.version,
+        "checks": checks,
+    }
+    return JSONResponse(
+        status_code=200 if ready else 503,
+        content=payload,
+    )
 
 
 @app.get("/ui")
