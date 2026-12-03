@@ -131,14 +131,16 @@ def readiness_check():
         ),
     }
 
+    connection = None
     try:
-        with open_readonly_connection(DATABASE_PATH, role="admin") as connection:
-            connection.execute("SELECT 1").fetchone()
+        connection = open_readonly_connection(DATABASE_PATH, role="admin")
+        connection.execute("SELECT 1").fetchone()
         checks["database"] = True
-    except (OSError, RuntimeError, ValueError):
-        checks["database"] = False
     except Exception:
         checks["database"] = False
+    finally:
+        if connection is not None:
+            connection.close()
 
     ready = checks["authentication"] and checks["database"]
     payload = {
