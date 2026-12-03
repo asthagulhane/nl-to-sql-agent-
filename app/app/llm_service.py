@@ -84,20 +84,20 @@ def get_schema(db_path=DATABASE_PATH):
 
         cursor.execute(
             """
-            SELECT name
+            SELECT name, type
             FROM sqlite_master
-            WHERE type = 'table'
+            WHERE type IN ('table', 'view')
               AND name NOT LIKE 'sqlite_%'
-            ORDER BY name
+            ORDER BY type, name
             """
         )
 
-        tables = [row[0] for row in cursor.fetchall()]
+        schema_objects = cursor.fetchall()
         descriptions = []
 
-        for table in tables:
-            quoted_table = '"' + table.replace('"', '""') + '"'
-            cursor.execute(f"PRAGMA table_info({quoted_table})")
+        for object_name, object_type in schema_objects:
+            quoted_name = '"' + object_name.replace('"', '""') + '"'
+            cursor.execute(f"PRAGMA table_info({quoted_name})")
             columns = cursor.fetchall()
 
             column_desc = ", ".join(
@@ -105,8 +105,9 @@ def get_schema(db_path=DATABASE_PATH):
                 for col in columns
             )
 
+            label = "View" if object_type == "view" else "Table"
             descriptions.append(
-                f"Table '{table}': columns are {column_desc}"
+                f"{label} '{object_name}': columns are {column_desc}"
             )
 
         return "\n".join(descriptions)
