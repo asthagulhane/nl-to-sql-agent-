@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
-  Activity, ArrowDownRight, ArrowUpRight, ArrowUpRightFromSquare, Bot, BrainCircuit,
+  Activity, ArrowUpRight, Bot, BrainCircuit,
   ChevronDown, CircleHelp, Command, Database, Download, Gauge, GitBranch, Layers3,
   LockKeyhole, Menu, Network, Play, Radio, RefreshCw, Search, ShieldCheck, Sparkles,
   Workflow, X, Zap
