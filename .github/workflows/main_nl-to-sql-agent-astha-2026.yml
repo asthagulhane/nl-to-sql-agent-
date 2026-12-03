@@ -19,6 +19,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Build QueryMind React frontend
+        working-directory: frontend
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+
+      - name: Package frontend for FastAPI
+        run: |
+          mkdir -p app/frontend_dist
+          cp -R frontend/dist/. app/frontend_dist/
+
       - name: Set up Python version
         uses: actions/setup-python@v5
         with:
