@@ -1,3 +1,13 @@
+# Build the React + TypeScript frontend.
+FROM node:22-alpine AS frontend-build
+
+WORKDIR /frontend
+COPY frontend/package*.json ./
+RUN npm install --no-audit --no-fund
+COPY frontend/ ./
+RUN npm run build
+
+# Runtime API image.
 FROM python:3.11-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -13,6 +23,7 @@ RUN python -m pip install --upgrade pip \
     && python -m pip install --default-timeout=120 --retries=5 -r requirements.txt
 
 COPY app/ ./app/
+COPY --from=frontend-build /frontend/dist ./app/frontend_dist/
 
 # The application writes audit events to /tmp by default in containers.
 ENV QUERYMIND_AUDIT_LOG_PATH=/tmp/querymind-audit.log
