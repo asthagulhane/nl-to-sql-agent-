@@ -55,6 +55,15 @@ def test_multiple_statements_after_comment_are_rejected():
     assert "Multiple SQL statements" in reason
 
 
+def test_backslash_does_not_escape_sqlite_string_delimiter():
+    valid, reason = validate_sql_candidate(
+        "SELECT 'value\\\\'; DELETE FROM customers"
+    )
+
+    assert valid is False
+    assert "Multiple SQL statements" in reason
+
+
 def _create_database(path):
     import sqlite3
 
