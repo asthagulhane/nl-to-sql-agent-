@@ -399,6 +399,8 @@ def query(
     if output_format == "csv" and success:
         rows = result.get("results") or []
         output = io.StringIO(newline="")
+        # UTF-8 BOM improves direct opening in desktop Excel.
+        output.write("\\ufeff")
         if rows:
             fieldnames = list(rows[0].keys())
             writer = csv.DictWriter(
