@@ -110,6 +110,18 @@ $body = @{ question = "Show employee names" } | ConvertTo-Json
 Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8010/query -Headers $headers -ContentType "application/json" -Body $body
 ```
 
+## Excel and BI export
+
+The authenticated `POST /query` endpoint supports JSON (default) and CSV output. Use `?format=csv` to download the same governed query results as an Excel-friendly UTF-8 CSV:
+
+```powershell
+$headers = @{ "X-API-Key" = $env:QUERYMIND_VIEWER_API_KEY }
+$body = @{ question = "Show monthly revenue by region" } | ConvertTo-Json
+Invoke-WebRequest -Method Post -Uri "http://127.0.0.1:8010/query?format=csv" -Headers $headers -ContentType "application/json" -Body $body -OutFile "querymind-results.csv"
+```
+
+CSV export uses the same authenticated query pipeline, role-based database authorization, result masking, row cap, and audit event as JSON output. Spreadsheet formula-like text is escaped to reduce CSV formula-injection risk. The export is a practical Excel/Power BI/Tableau ingestion path; it is not a native connector or scheduled BI refresh integration.
+
 ## Real-world retail analytics demo
 
 Generate a reproducible synthetic retail database and point QueryMind at it:
