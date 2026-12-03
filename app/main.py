@@ -1,4 +1,6 @@
 
+import csv
+import io
 import json
 from collections import deque
 import os
@@ -8,7 +10,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, Header, HTTPException, Query, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict
 
@@ -292,6 +294,7 @@ def read_latest_evaluation(
 def query(
     request: QuestionRequest,
     http_request: Request,
+    output_format: str = Query(default="json", pattern="^(json|csv)$", alias="format"),
     x_api_key: str | None = Header(
         default=None,
         alias="X-API-Key",
@@ -392,6 +395,36 @@ def query(
         request_id=request_id,
         duration_ms=round((time.perf_counter() - request_started) * 1000, 2),
     )
+
+    if output_format == "csv" and success:
+        rows = result.get("results") or []
+        output = io.StringIO(newline="")
+        if rows:
+            fieldnames = list(rows[0].keys())
+            writer = csv.DictWriter(
+                output,
+                fieldnames=fieldnames,
+                extrasaction="ignore",
+                lineterminator="\\r\\n",
+            )
+            writer.writeheader()
+            for row in rows:
+                safe_row = {}
+                for field in fieldnames:
+                    value = row.get(field)
+                    if isinstance(value, str) and value.lstrip("\\t\\r\\n ").startswith(("=", "+", "-", "@")):
+                        value = "'" + value
+                    safe_row[field] = value
+                writer.writerow(safe_row)
+
+        return Response(
+            content=output.getvalue(),
+            media_type="text/csv; charset=utf-8",
+            headers={
+                "Content-Disposition": 'attachment; filename="querymind-results.csv"',
+                "X-Content-Type-Options": "nosniff",
+            },
+        )
 
     return result
 
