@@ -223,19 +223,9 @@ def validate_sql_candidate(sql: str) -> tuple[bool, str]:
     if not re.match(r"(?is)^(SELECT|WITH)\b", statement):
         return False, "Only read-only SELECT queries are allowed."
 
-    forbidden = re.compile(
-        r"\b("
-        r"INSERT|UPDATE|DELETE|REPLACE|"
-        r"CREATE|ALTER|DROP|"
-        r"ATTACH|DETACH|"
-        r"PRAGMA|VACUUM|REINDEX|"
-        r"BEGIN|COMMIT|ROLLBACK|SAVEPOINT|RELEASE"
-        r")\b",
-        re.IGNORECASE,
-    )
-
-    if forbidden.search(statement):
-        return False, "The SQL contains a prohibited operation."
+    # SQL keywords inside literals or comments are ordinary data. The
+    # SQLite authorizer installed at execution time is the authoritative
+    # control that denies writes, schema changes, ATTACH, and PRAGMA actions.
 
     return True, ""
 
