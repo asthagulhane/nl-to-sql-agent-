@@ -1,3 +1,5 @@
+import csv
+
 from fastapi.testclient import TestClient
 
 import app.main as main
@@ -9,6 +11,11 @@ def _configure_viewer(monkeypatch):
     monkeypatch.delenv("QUERYMIND_ANALYST_API_KEY", raising=False)
     monkeypatch.delenv("QUERYMIND_API_KEY", raising=False)
     monkeypatch.setattr(main, "log_audit_entry", lambda **kwargs: None)
+    monkeypatch.setattr(
+        main,
+        "classify_request",
+        lambda question: {"allowed": True, "category": "analytics"},
+    )
 
 
 def test_query_can_export_governed_results_as_excel_friendly_csv(monkeypatch):
@@ -44,9 +51,10 @@ def test_query_can_export_governed_results_as_excel_friendly_csv(monkeypatch):
     assert "attachment; filename=\"querymind-results.csv\"" in response.headers[
         "content-disposition"
     ]
-    assert response.text.startswith("\ufeffcustomer_name,note")
-    assert "'=HYPERLINK" in response.text
-    assert "normal feedback" in response.text
+    parsed = list(csv.reader(response.text.lstrip("\ufeff").splitlines()))
+    assert parsed[0] == ["customer_name", "note"]
+    assert parsed[1][1].startswith("'=HYPERLINK")
+    assert parsed[2][1] == "normal feedback"
 
 
 def test_query_defaults_to_json_response(monkeypatch):
