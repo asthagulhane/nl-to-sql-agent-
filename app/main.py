@@ -51,6 +51,7 @@ app = FastAPI(
 )
 
 FRONTEND_PATH = BASE_DIR / "app" / "index.html"
+REGRESSION_RESULTS_PATH = BASE_DIR / "regression" / "regression_results.json"
 
 
 @app.middleware("http")
@@ -150,6 +151,72 @@ def read_security_events(
         )
     events = security_events.recent(limit)
     return {"events": events, "count": len(events)}
+
+
+
+# ---------------------------------------------------------
+# Administrator-only evaluation report endpoint
+# ---------------------------------------------------------
+
+@app.get("/api/evaluation/latest")
+def read_latest_evaluation(
+    x_api_key: str | None = Header(default=None, alias="X-API-Key"),
+):
+    """Return the latest persisted regression report to administrators."""
+    role = role_for_api_key(x_api_key)
+    if role != "admin":
+        raise HTTPException(
+            status_code=403,
+            detail="Administrator access is required to view evaluation reports.",
+        )
+
+    report_path = Path(REGRESSION_RESULTS_PATH)
+    if not report_path.is_file():
+        return {"available": False, "summary": None, "results": []}
+
+    try:
+        with report_path.open("r", encoding="utf-8") as file:
+            report = json.load(file)
+    except (OSError, json.JSONDecodeError) as exc:
+        raise HTTPException(
+            status_code=500,
+            detail="The latest evaluation report could not be read.",
+        ) from exc
+
+    if not isinstance(report, dict) or not isinstance(report.get("summary"), dict):
+        raise HTTPException(
+            status_code=500,
+            detail="The latest evaluation report has an invalid format.",
+        )
+
+    results = report.get("results", [])
+    if not isinstance(results, list):
+        raise HTTPException(
+            status_code=500,
+            detail="The latest evaluation results have an invalid format.",
+        )
+
+    return {
+        "available": True,
+        "generated_at": report.get("generated_at"),
+        "summary": report["summary"],
+        "results": [
+            {
+                "id": item.get("id"),
+                "description": item.get("description"),
+                "question": item.get("question"),
+                "role": item.get("role"),
+                "expectation_type": item.get("expectation_type"),
+                "passed": item.get("passed"),
+                "reason": item.get("reason"),
+                "latency_seconds": item.get("latency_seconds"),
+                "confidence": item.get("confidence"),
+                "error_type": item.get("error_type"),
+            }
+            for item in results
+            if isinstance(item, dict)
+        ],
+    }
 
 
 # ---------------------------------------------------------
