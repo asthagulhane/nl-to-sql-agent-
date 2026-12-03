@@ -29,3 +29,17 @@ jobs:
           GROQ_API_KEY: ci-placeholder-not-a-real-key
           QUERYMIND_API_KEY: ci-placeholder-not-a-real-key
         run: python -m pytest -q app/tests
+
+  frontend-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm install --no-package-lock
+      - name: Type-check and build dashboard
+        working-directory: frontend
+        run: npm run build
