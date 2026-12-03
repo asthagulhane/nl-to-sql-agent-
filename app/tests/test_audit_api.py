@@ -76,3 +76,27 @@ def test_admin_receives_empty_audit_when_log_does_not_exist(monkeypatch, tmp_pat
 
     assert response.status_code == 200
     assert response.json() == {"events": [], "count": 0}
+
+def test_audit_endpoint_retains_only_requested_number_of_valid_events(monkeypatch, tmp_path):
+    configure_api_keys(monkeypatch)
+    audit_path = tmp_path / "large-audit.jsonl"
+    monkeypatch.setattr(main, "AUDIT_LOG_PATH", str(audit_path))
+    audit_path.write_text(
+        "".join(
+            '{"request_id":"%s","success":true}\n' % index
+            for index in range(2500)
+        ),
+        encoding="utf-8",
+    )
+
+    response = TestClient(main.app).get(
+        "/api/audit?limit=2",
+        headers={"X-API-Key": "admin-test-secret"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["count"] == 2
+    assert [event["request_id"] for event in response.json()["events"]] == [
+        "2499",
+        "2498",
+    ]
