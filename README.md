@@ -120,7 +120,7 @@ $env:QUERYMIND_DATABASE_PATH = (Resolve-Path app/demo/retail_analytics.db).Path
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8010 --env-file app/.env
 ```
 
-The dataset contains customers, products, orders, order items, support tickets, and web sessions. It is synthetic and intended for engineering demonstrations. Example business use cases include monthly revenue, product margin, repeat purchase, inactive-customer analysis, channel conversion, and support quality. See [the retail demo guide](app/demo/README.md) for sample questions and a Power BI / Tableau workflow. Native BI connectors and scheduled refresh are not implemented yet.
+The dataset contains customers, products, orders, order items, support tickets, and web sessions, plus governed KPI views for order revenue, customer lifecycle, product performance, channel conversion, and support quality. It is synthetic and intended for engineering demonstrations. Example business use cases include monthly revenue, product margin, repeat purchase, inactive-customer analysis, channel conversion, and support quality. See [the retail demo guide](app/demo/README.md) for sample questions and a Power BI / Tableau workflow. Native BI connectors and scheduled refresh are not implemented yet.
 
 ## Docker
 
