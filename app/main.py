@@ -38,6 +38,16 @@ from app.app.security import (
 
 
 # ---------------------------------------------------------
+# Frontend and report paths
+# ---------------------------------------------------------
+
+FRONTEND_PATH = BASE_DIR / "app" / "index.html"
+REGRESSION_RESULTS_PATH = BASE_DIR / "regression" / "regression_results.json"
+FRONTEND_DIST_PATH = BASE_DIR / "frontend_dist"
+FRONTEND_ASSETS_PATH = FRONTEND_DIST_PATH / "assets"
+
+
+# ---------------------------------------------------------
 # FastAPI application
 # ---------------------------------------------------------
 
@@ -57,11 +67,6 @@ if FRONTEND_ASSETS_PATH.is_dir():
         StaticFiles(directory=str(FRONTEND_ASSETS_PATH)),
         name="frontend-assets",
     )
-
-FRONTEND_PATH = BASE_DIR / "app" / "index.html"
-REGRESSION_RESULTS_PATH = BASE_DIR / "regression" / "regression_results.json"
-FRONTEND_DIST_PATH = BASE_DIR / "frontend_dist"
-FRONTEND_ASSETS_PATH = FRONTEND_DIST_PATH / "assets"
 
 
 @app.middleware("http")
