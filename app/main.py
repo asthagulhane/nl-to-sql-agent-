@@ -1,5 +1,6 @@
 
 import json
+from collections import deque
 import os
 import time
 import uuid
@@ -425,20 +426,20 @@ def read_audit(
             "count": 0,
         }
 
-    events = []
+    # Keep memory bounded even when the JSONL audit file has grown over
+    # a long-running deployment. Only the newest valid records are retained.
+    recent_events = deque(maxlen=limit)
 
     with audit_path.open("r", encoding="utf-8") as file:
         for line in file:
             try:
                 event = json.loads(line)
-
                 if isinstance(event, dict):
-                    events.append(event)
-
+                    recent_events.append(event)
             except (json.JSONDecodeError, TypeError):
                 continue
 
-    recent = list(reversed(events[-limit:]))
+    recent = list(reversed(recent_events))
 
     return {
         "events": recent,
