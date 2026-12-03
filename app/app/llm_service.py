@@ -133,11 +133,68 @@ def validate_sql_candidate(sql: str) -> tuple[bool, str]:
 
     statement = sql.strip()
 
-    # Permit one optional trailing semicolon.
+    # Permit one optional trailing semicolon. Semicolons inside SQL string
+    # literals, quoted identifiers, or comments are data, not statement
+    # separators. SQLite's authorizer remains the execution-time security
+    # boundary; this scanner only rejects multiple statements early.
     if statement.endswith(";"):
         statement = statement[:-1].rstrip()
 
-    if ";" in statement:
+    def has_statement_separator(value: str) -> bool:
+        index = 0
+        quote = None
+        while index < len(value):
+            char = value[index]
+            next_char = value[index + 1] if index + 1 < len(value) else ""
+
+            if quote == "line_comment":
+                if char == "\\n":
+                    quote = None
+                index += 1
+                continue
+            if quote == "block_comment":
+                if char == "*" and next_char == "/":
+                    quote = None
+                    index += 2
+                else:
+                    index += 1
+                continue
+            if quote in ("'", '"', "`"):
+                if char == quote:
+                    if next_char == quote:
+                        index += 2
+                        continue
+                    quote = None
+                elif char == "\\\\" and quote == "'":
+                    index += 2
+                    continue
+                index += 1
+                continue
+            if quote == "]":
+                if char == "]":
+                    quote = None
+                index += 1
+                continue
+
+            if char == "-" and next_char == "-":
+                quote = "line_comment"
+                index += 2
+            elif char == "/" and next_char == "*":
+                quote = "block_comment"
+                index += 2
+            elif char in ("'", '"', "`"):
+                quote = char
+                index += 1
+            elif char == "[":
+                quote = "]"
+                index += 1
+            elif char == ";":
+                return True
+            else:
+                index += 1
+        return False
+
+    if has_statement_separator(statement):
         return False, "Multiple SQL statements are not allowed."
 
     # Remove leading SQL comments before checking the first keyword.
