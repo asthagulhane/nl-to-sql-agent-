@@ -407,14 +407,14 @@ def query(
                 output,
                 fieldnames=fieldnames,
                 extrasaction="ignore",
-                lineterminator="\\r\\n",
+                lineterminator="\r\n",
             )
             writer.writeheader()
             for row in rows:
                 safe_row = {}
                 for field in fieldnames:
                     value = row.get(field)
-                    if isinstance(value, str) and value.lstrip("\\t\\r\\n ").startswith(("=", "+", "-", "@")):
+                    if isinstance(value, str) and value.lstrip("\t\r\n ").startswith(("=", "+", "-", "@")):
                         value = "'" + value
                     safe_row[field] = value
                 writer.writerow(safe_row)
