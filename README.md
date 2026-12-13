@@ -168,3 +168,12 @@ python app/demo/seed_retail_demo.py
 This creates HR, finance, customer-operations, and retail demo databases under `app/demo/`. The records are deterministic synthetic data and contain no real people or customer records. The original `app/sample.db` remains untouched for legacy API requests that omit `dataset_id`.
 
 The UI lists only datasets whose database files exist. If the generators have not been run, the corresponding domain will not appear in the selector.
+
+
+Run the multi-domain LLM-backed regression suite after generating all four datasets:
+
+```powershell
+python app/regression/run_regression.py
+```
+
+The suite compares generated-query results with verified SQL results for HR, retail, finance and customer operations, and includes a role-based salary-access denial case. It uses your configured Groq credentials and is not part of offline CI.
