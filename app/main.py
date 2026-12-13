@@ -61,9 +61,8 @@ FRONTEND_ASSETS_PATH = FRONTEND_DIST_PATH / "assets"
 app = FastAPI(
     title="OpsPilot - Service Operations Platform",
     description=(
-        "Natural-language-to-SQL analytics API with API-key "
-        "authentication, request routing, role-based access control, "
-        "masking, row limits, audit logging, and self-correcting SQL."
+        "Service operations workflows for ticket triage, SLA visibility, "
+        "incident coordination and auditability, alongside QueryMind governed analytics."
     ),
     version="1.2.0",
 )
