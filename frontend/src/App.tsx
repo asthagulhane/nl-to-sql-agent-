@@ -48,6 +48,7 @@ type EvaluationReport = {
   available: boolean;
   generated_at?: string | null;
   summary?: { total?: number; passed?: number; failed?: number; pass_rate?: number } | null;
+  by_dataset?: Record<string, { total: number; passed: number; failed: number; pass_rate: number }>;
   results: EvaluationResult[];
 };
 
@@ -563,6 +564,11 @@ export default function App() {
             <div className="response-summary">
               <div><strong>Report generated</strong><span>{evaluation.generated_at ? new Date(evaluation.generated_at).toLocaleString() : "Timestamp not recorded"}</span></div>
             </div>
+            {!!evaluation.by_dataset && <div className="domain-quality-grid">
+              {Object.entries(evaluation.by_dataset).map(([domain, metrics]) => <div className="domain-quality-card" key={domain}>
+                <span>{domain.replace("_", " ").toUpperCase()}</span><strong>{metrics.pass_rate}%</strong><small>{metrics.passed}/{metrics.total} cases passed · {metrics.failed} failed</small>
+              </div>)}
+            </div>}
             <div className="table-scroll" style={{ marginTop: 16 }}>
               <table className="data-table">
                 <thead><tr><th>Case</th><th>Scenario</th><th>Role</th><th>Result</th><th>Latency</th><th>Confidence</th><th>Details</th></tr></thead>
