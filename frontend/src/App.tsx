@@ -78,11 +78,28 @@ const pageMeta: Record<string, { eyebrow: string; title: string; subtitle: strin
   observability: { eyebrow: "OPERATIONS / 10", title: "Observability", subtitle: "Inspect service health, query outcomes and the operational signals exposed by the backend." }
 };
 
-const examples = [
-  "Show the 10 customers with the highest total orders",
-  "Summarize revenue by month",
-  "List the available tables in the database"
-];
+const examplesByDataset: Record<string, string[]> = {
+  hr: [
+    "Show employee count by department",
+    "Compare attendance status across departments",
+    "Show the latest performance review summary"
+  ],
+  retail: [
+    "Show net revenue by product category",
+    "Find customers with the most completed orders",
+    "Compare monthly orders by sales channel"
+  ],
+  finance: [
+    "Show approved transaction spend by department",
+    "Compare monthly actual spend with budgets",
+    "Find the highest operating expense categories"
+  ],
+  customer_ops: [
+    "Count open support tickets by priority",
+    "Compare average resolution time by category",
+    "Show customer satisfaction by region"
+  ]
+};
 
 function MetricCard({ label, value, detail, icon: Icon, tone }: {
   label: string; value: string; detail: string; icon: typeof Activity; tone: string;
@@ -332,6 +349,7 @@ export default function App() {
   };
 
   const current = pageMeta[page] ?? pageMeta.overview;
+  const examples = examplesByDataset[datasetId] ?? examplesByDataset.hr;
 
   return <div className="app-shell">
     <aside className={`sidebar ${sidebarOpen ? "sidebar-open" : ""}`}>
