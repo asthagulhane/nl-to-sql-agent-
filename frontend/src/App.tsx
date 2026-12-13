@@ -13,6 +13,11 @@ type QueryPayload = {
     status?: string; title?: string; summary?: string;
     observations?: string[]; follow_up_questions?: string[]; limitations?: string[];
   };
+  ml_insights?: {
+    status?: string; method?: string; columns_analyzed?: string[]; flagged_count?: number;
+    anomalies?: Array<{ column: string; row_number: number; value: number; anomaly_score: number }>;
+    caveat?: string;
+  };
   final_sql?: string | null;
   confidence?: number;
   reasoning?: string;
@@ -437,6 +442,11 @@ export default function App() {
           {queryError && <div className="inline-error">{queryError}</div>}
           {queryResult && <div className="result-stack">
             {chartData && <MiniBarChart title={chartData.title} data={chartData.data}/>}
+            {queryResult.ml_insights?.status !== "insufficient_data" && queryResult.ml_insights && <section className="ml-insights">
+              <div className="decision-brief-header"><div><span className="section-kicker">ML SIGNAL SCAN · {queryResult.ml_insights.method}</span><h3>{queryResult.ml_insights.flagged_count ?? 0} potential outliers</h3></div><span className="response-tag">{queryResult.ml_insights.status === "signals_found" ? "REVIEW SIGNALS" : "NO SIGNALS"}</span></div>
+              {queryResult.ml_insights.anomalies?.length ? <div className="table-scroll"><table className="data-table"><thead><tr><th>Metric</th><th>Result row</th><th>Value</th><th>Anomaly score</th></tr></thead><tbody>{queryResult.ml_insights.anomalies.map((item,index) => <tr key={index}><td>{item.column}</td><td>{item.row_number}</td><td>{item.value.toLocaleString()}</td><td>{item.anomaly_score}</td></tr>)}</tbody></table></div> : <p className="decision-brief-note">No statistical outliers were flagged in the analyzed numeric columns.</p>}
+              <p className="decision-brief-note">{queryResult.ml_insights.caveat}</p>
+            </section>}
             {queryResult.decision_brief?.status === "ready" && <section className="decision-brief">
               <div className="decision-brief-header"><div><span className="section-kicker">EVIDENCE-BACKED SUMMARY</span><h3>{queryResult.decision_brief.title ?? "Decision brief"}</h3></div><span className="response-tag">DATA GROUNDED</span></div>
               <p className="decision-brief-summary">{queryResult.decision_brief.summary}</p>
