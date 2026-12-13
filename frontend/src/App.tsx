@@ -571,10 +571,10 @@ export default function App() {
             </div>}
             <div className="table-scroll" style={{ marginTop: 16 }}>
               <table className="data-table">
-                <thead><tr><th>Case</th><th>Scenario</th><th>Role</th><th>Result</th><th>Latency</th><th>Confidence</th><th>Details</th></tr></thead>
+                <thead><tr><th>Case</th><th>Scenario</th><th>Domain</th><th>Role</th><th>Result</th><th>Latency</th><th>Confidence</th><th>Details</th></tr></thead>
                 <tbody>{evaluation.results.map((item, index) => <tr key={item.id ?? index}>
                   <td>{item.id ?? "—"}</td><td style={{ whiteSpace: "normal", minWidth: 180 }}>{item.description ?? item.question ?? "—"}</td>
-                  <td>{item.role ?? "—"}</td>
+                  <td>{item.dataset_id ?? "—"}</td><td>{item.role ?? "—"}</td>
                   <td><span className={item.passed ? "service-state online" : "service-state offline"}>{item.passed ? "Passed" : "Failed"}</span></td>
                   <td>{typeof item.latency_seconds === "number" ? `${item.latency_seconds.toFixed(3)} s` : "—"}</td>
                   <td>{item.confidence ?? "—"}</td><td style={{ whiteSpace: "normal", minWidth: 220 }}>{item.reason ?? item.error_type ?? "—"}</td>
