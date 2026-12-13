@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
-  Activity, ArrowUpRight, Bot, BrainCircuit,
-  ChevronDown, CircleHelp, Command, Database, Download, Gauge, GitBranch, Layers3,
+  Activity, ArrowUpRight, BrainCircuit,
+  ChevronDown, CircleHelp, Command, Database, Download, Gauge, GitBranch,
   LockKeyhole, Menu, Network, Play, Radio, RefreshCw, ShieldCheck, Sparkles,
-  Workflow, X, Zap
+  X, Zap
 } from "lucide-react";
 
 type DatasetOption = { id: string; name: string; domain: string; description: string; tables?: string[] };
