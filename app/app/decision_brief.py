@@ -4,6 +4,7 @@ This module describes only values present in the returned rows. It does not infe
 causation or ask an LLM to invent explanations.
 """
 from collections import Counter
+import math
 from statistics import mean
 from typing import Any
 
@@ -34,10 +35,10 @@ def build_decision_brief(
         values = [row.get(column) for row in rows if row.get(column) is not None]
         numeric = [
             value for value in values
-            if isinstance(value, (int, float)) and not isinstance(value, bool)
+            if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(float(value))
         ]
         lowered = column.lower()
-        identifier_like = any(token in lowered for token in ("_id", " id", "code", "zip", "phone"))
+        identifier_like = lowered in {"id", "rowid"} or any(token in lowered for token in ("_id", " id", "code", "zip", "phone"))
         if numeric and len(numeric) == len(values) and not identifier_like:
             numeric_columns.append(column)
             observations.append(
