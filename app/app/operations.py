@@ -35,7 +35,7 @@ def now() -> str:
 
 def connect() -> sqlite3.Connection:
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    db = sqlite3.connect(DB_PATH, timeout=10, isolation_level=None)
+    db = sqlite3.connect(DB_PATH, timeout=10, isolation_level="DEFERRED")
     db.row_factory = sqlite3.Row
     db.execute("PRAGMA foreign_keys=ON")
     db.execute("PRAGMA journal_mode=WAL")
@@ -270,7 +270,7 @@ def update_ticket(ticket_id: str, payload: TicketPatch, role: str = Depends(curr
         if payload.assignee is not None:
             changes.append("assignee=?"); values.append(payload.assignee or None); details.append(f"assignee={payload.assignee}")
         if payload.priority is not None:
-            changes.extend(["priority=?","due_at=?"]); values.extend([payload.priority,(datetime.now(timezone.utc)+timedelta(minutes=PRIORITIES[payload.priority])).isoformat()]); details.append(f"priority={payload.priority}")
+            changes.extend(["priority=?","due_at=?"]); values.extend([payload.priority,(datetime.fromisoformat(row["created_at"])+timedelta(minutes=PRIORITIES[payload.priority])).isoformat()]); details.append(f"priority={payload.priority}")
         changes.extend(["updated_at=?","version=version+1"]); values.extend([now(),ticket_id,row["version"]])
         cursor=db.execute(f"UPDATE tickets SET {','.join(changes)} WHERE id=? AND version=?",values)
         if cursor.rowcount != 1: raise HTTPException(409,"Ticket changed since it was loaded. Refresh and retry.")
