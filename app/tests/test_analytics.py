@@ -22,3 +22,9 @@ def test_anomaly_screening_ignores_identifier_columns():
     result = analyze_anomalies(rows)
     assert result["columns_analyzed"] == []
     assert result["status"] == "insufficient_data"
+
+
+def test_anomaly_screening_discloses_truncated_result_sample():
+    rows = [{"amount": 100.0 + (index % 4)} for index in range(20)]
+    result = analyze_anomalies(rows, truncated=True)
+    assert "truncated" in result["caveat"]
