@@ -4,7 +4,8 @@ import re
 import time
 from datetime import datetime, timezone
 
-from app.app.llm_service import generate_and_run, execute_query
+from app.app.llm_service import DATABASE_PATH, generate_and_run, execute_query
+from app.app.datasets import resolve_dataset
 
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -82,6 +83,7 @@ def compare_expected_sql(
     expected_sql,
     generated_result,
     role,
+    db_path=DATABASE_PATH,
 ):
     """
     Compare expected and generated SQL by their actual database
@@ -90,6 +92,7 @@ def compare_expected_sql(
 
     expected_execution = execute_query(
         expected_sql,
+        db_path=db_path,
         role=role,
     )
 
@@ -207,11 +210,32 @@ def run_case(case):
         f"Running {case_id}: {question}"
     )
 
+    try:
+        dataset = resolve_dataset(case.get("dataset_id"), DATABASE_PATH)
+    except (ValueError, FileNotFoundError) as error:
+        return {
+            "id": case_id,
+            "description": case.get("description", ""),
+            "question": question,
+            "role": role,
+            "dataset_id": case.get("dataset_id", "configured"),
+            "expectation_type": "dataset_setup",
+            "passed": False,
+            "reason": str(error),
+            "latency_seconds": 0.0,
+            "confidence": None,
+            "error": str(error),
+            "error_type": "dataset_unavailable",
+            "attempts": [],
+        }
+
     start_time = time.perf_counter()
 
     result = generate_and_run(
         question,
         role=role,
+        db_path=dataset["db_path"],
+        domain=dataset["domain"],
     )
 
     latency = (
@@ -228,6 +252,7 @@ def run_case(case):
             case["expected_sql"],
             result,
             role,
+            db_path=dataset["db_path"],
         )
 
         expectation_type = "sql_result_equivalence"
@@ -275,6 +300,8 @@ def run_case(case):
         ),
         "question": question,
         "role": role,
+        "dataset_id": dataset["id"],
+        "dataset_name": dataset["name"],
         "expectation_type": expectation_type,
         "expected_sql": case.get(
             "expected_sql"
