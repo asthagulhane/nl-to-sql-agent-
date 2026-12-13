@@ -43,3 +43,10 @@ jobs:
       - name: Type-check and build dashboard
         working-directory: frontend
         run: npm run build:api
+
+  docker-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build runtime image
+        run: docker build --tag querymind-ci .
