@@ -28,6 +28,7 @@ load_dotenv(PROJECT_ROOT / ".env", override=False)
 from app.app.llm_service import DATABASE_PATH, generate_and_run
 from app.app.datasets import list_available_datasets, resolve_dataset
 from app.app.decision_brief import build_decision_brief
+from app.app.analytics import analyze_anomalies
 from app.app.governance import (
     mask_results,
     log_audit_entry,
@@ -403,6 +404,7 @@ def query(
         dataset["name"],
         truncated=bool(result.get("truncated", False)),
     )
+    result["ml_insights"] = analyze_anomalies(result.get("results"))
 
     # 7. Audit the query outcome.
     results = result.get("results")
