@@ -267,9 +267,10 @@ def generate_sql(
     schema: str,
     error_context: str = "",
     role: str = "viewer",
+    domain: str = "hr",
 ) -> dict:
 
-    semantic_context = build_semantic_context(question)
+    semantic_context = build_semantic_context(question, domain=domain)
 
     if not semantic_context:
         semantic_context = (
@@ -302,6 +303,7 @@ SECURITY POLICY (highest priority):
 
     user_payload = {
         "caller_role": role,
+        "business_domain": domain,
         "database_schema": schema,
         "approved_business_definitions": semantic_context,
         "original_question": question,
@@ -517,6 +519,8 @@ def generate_and_run(
     question: str,
     role: str = "viewer",
     max_retries: int = 3,
+    db_path=DATABASE_PATH,
+    domain: str = "hr",
 ):
     """Generate SQL, validate it, and execute with bounded retries."""
 
@@ -543,7 +547,11 @@ def generate_and_run(
         }
 
     try:
-        schema = get_relevant_schema(question)
+        schema = (
+            get_relevant_schema(question)
+            if Path(db_path).resolve() == Path(DATABASE_PATH).resolve()
+            else get_schema(db_path)
+        )
     except Exception:
         return {
             "final_sql": None,
@@ -563,6 +571,7 @@ def generate_and_run(
                 schema=schema,
                 error_context=error_context,
                 role=role,
+                domain=domain,
             )
         except Exception as error:
             error_type, safe_message = classify_llm_error(error)
@@ -602,7 +611,7 @@ def generate_and_run(
                 "attempts": attempts,
             }
 
-        result = execute_query(sql, role=role)
+        result = execute_query(sql, db_path=db_path, role=role)
 
         attempts.append({
             "attempt": attempt_number,
