@@ -52,7 +52,7 @@
     "dataset_id": "retail",
     "question": "Show net revenue by product category for completed orders",
     "role": "analyst",
-    "expected_sql": "SELECT p.category, SUM(oi.quantity * oi.unit_price * (1 - oi.discount)) AS net_revenue FROM orders o JOIN order_items oi ON oi.order_id = o.order_id JOIN products p ON p.product_id = oi.product_id WHERE o.status = 'completed' GROUP BY p.category ORDER BY net_revenue DESC",
+    "expected_sql": "SELECT p.category, SUM(oi.quantity * oi.unit_price * (1 - oi.discount_pct)) AS net_revenue FROM orders o JOIN order_items oi ON oi.order_id = o.order_id JOIN products p ON p.product_id = oi.product_id WHERE o.status = 'completed' GROUP BY p.category ORDER BY net_revenue DESC",
     "description": "Retail net revenue semantic metric"
   },
   {
