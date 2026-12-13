@@ -59,7 +59,7 @@ FRONTEND_ASSETS_PATH = FRONTEND_DIST_PATH / "assets"
 # ---------------------------------------------------------
 
 app = FastAPI(
-    title="QueryMind - Governed Analytics Agent",
+    title="OpsPilot - Service Operations Platform",
     description=(
         "Natural-language-to-SQL analytics API with API-key "
         "authentication, request routing, role-based access control, "
@@ -107,7 +107,8 @@ class QuestionRequest(BaseModel):
 @app.get("/")
 def read_root():
     return {
-        "message": "QueryMind NL-to-SQL Agent is alive!",
+        "message": "OpsPilot operations platform and QueryMind analytics API are alive.",
+        "products": ["OpsPilot", "QueryMind"],
         "version": "1.2.0",
     }
 
@@ -121,7 +122,7 @@ def read_datasets():
 @app.get("/health")
 def health_check():
     """Lightweight liveness endpoint for deployments and uptime checks."""
-    return {"status": "healthy", "service": "QueryMind", "version": app.version}
+    return {"status": "healthy", "service": "OpsPilot + QueryMind", "version": app.version}
 
 
 @app.get("/ready")
