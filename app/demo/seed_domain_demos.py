@@ -1,4 +1,4 @@
-"""Create deterministic synthetic finance and customer-operations demo databases.
+"""Create deterministic synthetic HR, finance and customer-operations demo databases.
 
 Run from the repository root:
     python app/demo/seed_domain_demos.py
