@@ -3,7 +3,7 @@ name: QueryMind CI
 on:
   pull_request:
   push:
-    branches: [main, feature/querymind-production-hardening, feature/querymind-enterprise-frontend]
+    branches: [main, feature/querymind-production-hardening, feature/querymind-enterprise-frontend, feature/querymind-decision-intelligence]
   workflow_dispatch:
 
 permissions:
