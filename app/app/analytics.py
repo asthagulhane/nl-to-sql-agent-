@@ -9,6 +9,7 @@ import math
 def analyze_anomalies(
     rows: list[dict[str, Any]] | None,
     minimum_samples: int = 12,
+    truncated: bool = False,
 ) -> dict[str, Any]:
     """Run deterministic one-dimensional Isolation Forest checks on numeric columns."""
     if not rows:
@@ -71,11 +72,15 @@ def analyze_anomalies(
                 })
 
     anomalies.sort(key=lambda item: item["anomaly_score"], reverse=True)
+    caveat = "Statistical outliers are investigation signals, not proof of fraud, error, or cause."
+    if truncated:
+        caveat += " The result was truncated, so this scan covers only the returned sample."
+
     return {
         "status": "signals_found" if anomalies else "no_signals",
         "method": "IsolationForest",
         "columns_analyzed": list(numeric_columns),
         "flagged_count": len(anomalies),
         "anomalies": anomalies[:10],
-        "caveat": "Statistical outliers are investigation signals, not proof of fraud, error, or cause.",
+        "caveat": caveat,
     }
