@@ -22,11 +22,11 @@ DOMAIN_DEFINITIONS: Dict[str, Dict[str, Dict[str, str]]] = {
         },
         "net revenue": {
             "description": "Revenue after item-level discounts, from completed orders.",
-            "sql_rule": "SUM(order_items.quantity * order_items.unit_price * (1 - order_items.discount)) joined to completed orders",
+            "sql_rule": "SUM(order_items.quantity * order_items.unit_price * (1 - order_items.discount_pct)) joined to completed orders",
         },
         "gross margin": {
             "description": "Net item revenue less the product unit cost multiplied by quantity.",
-            "sql_rule": "SUM(quantity * (unit_price * (1 - discount) - products.unit_cost))",
+            "sql_rule": "SUM(order_items.quantity * (order_items.unit_price * (1 - order_items.discount_pct) - products.unit_cost))",
         },
         "repeat customer": {
             "description": "A customer with more than one completed order.",
