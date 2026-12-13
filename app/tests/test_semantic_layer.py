@@ -57,3 +57,16 @@ def test_domain_specific_semantic_definitions_are_selected():
     assert "approved transaction" in finance
     assert "net revenue" in retail
     assert "customer satisfaction" in support
+
+
+
+def test_domain_aliases_resolve_to_approved_business_definitions():
+    from app.app.semantic_layer import get_matching_definitions
+
+    retail = get_matching_definitions("Show sales after discounts", domain="retail")
+    finance = get_matching_definitions("Compare budget vs actual", domain="finance")
+    customer_ops = get_matching_definitions("Show average CSAT", domain="customer_ops")
+
+    assert [item["term"] for item in retail] == ["net revenue"]
+    assert [item["term"] for item in finance] == ["budget variance"]
+    assert [item["term"] for item in customer_ops] == ["customer satisfaction"]
