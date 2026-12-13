@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { Activity, AlertTriangle, ArrowUpRight, Bell, CheckCircle2, ChevronRight, CircleDot, Clock3, Command, Cpu, LayoutDashboard, ListTodo, Plus, RefreshCw, Search, ShieldCheck, Siren, SlidersHorizontal, Ticket, X } from "lucide-react";
+import { Activity, AlertTriangle, ArrowUpRight, CheckCircle2, ChevronRight, CircleDot, Clock3, Command, Cpu, LayoutDashboard, ListTodo, Plus, RefreshCw, Search, ShieldCheck, Siren, SlidersHorizontal, Ticket, X } from "lucide-react";
 
 type TicketItem = {id:string;title:string;description:string;requester:string;category:string;priority:"P1"|"P2"|"P3"|"P4";status:string;assignee:string|null;team:string;service_id:string;service_name?:string;due_at:string;sla_state:"breached"|"at_risk"|"on_track";minutes_to_due:number;version:number};
 type Service = {id:string;name:string;owner_team:string;criticality:string;health:string;description:string};
