@@ -9,6 +9,10 @@ import {
 type DatasetOption = { id: string; name: string; domain: string; description: string };
 type QueryPayload = {
   dataset?: { id?: string; name?: string; domain?: string };
+  decision_brief?: {
+    status?: string; title?: string; summary?: string;
+    observations?: string[]; follow_up_questions?: string[]; limitations?: string[];
+  };
   final_sql?: string | null;
   confidence?: number;
   reasoning?: string;
@@ -394,6 +398,13 @@ export default function App() {
           </form>
           {queryError && <div className="inline-error">{queryError}</div>}
           {queryResult && <div className="result-stack">
+            {queryResult.decision_brief?.status === "ready" && <section className="decision-brief">
+              <div className="decision-brief-header"><div><span className="section-kicker">EVIDENCE-BACKED SUMMARY</span><h3>{queryResult.decision_brief.title ?? "Decision brief"}</h3></div><span className="response-tag">DATA GROUNDED</span></div>
+              <p className="decision-brief-summary">{queryResult.decision_brief.summary}</p>
+              {!!queryResult.decision_brief.observations?.length && <><h4>What the returned data shows</h4><ul>{queryResult.decision_brief.observations.map((item,index) => <li key={index}>{item}</li>)}</ul></>}
+              {!!queryResult.decision_brief.follow_up_questions?.length && <><h4>Questions to investigate next</h4><ul>{queryResult.decision_brief.follow_up_questions.map((item,index) => <li key={index}>{item}</li>)}</ul></>}
+              {!!queryResult.decision_brief.limitations?.length && <p className="decision-brief-note">{queryResult.decision_brief.limitations.join(" ")}</p>}
+            </section>}
             <div className="result-heading"><div><span className="section-kicker">EXECUTION OUTPUT</span><h3>Generated SQL</h3></div><span className="response-tag">{queryResult.dataset?.name ?? "SELECTED DATA"} · {queryResult.row_count ?? rows.length} ROWS</span></div>
             <pre className="sql-block">{queryResult.final_sql ?? "No SQL returned by the backend."}</pre>
             {queryResult.reasoning && <div className="reasoning-box"><strong>Agent reasoning</strong><p>{queryResult.reasoning}</p></div>}
