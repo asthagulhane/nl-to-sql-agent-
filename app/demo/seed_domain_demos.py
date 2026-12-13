@@ -23,6 +23,75 @@ def connect(path: Path) -> sqlite3.Connection:
     return connection
 
 
+def build_hr() -> dict[str, int]:
+    rng = random.Random(20261202)
+    path = OUTPUT_DIR / "hr_analytics.db"
+    connection = connect(path)
+    try:
+        connection.executescript("""
+            CREATE TABLE employees (
+                employee_id INTEGER PRIMARY KEY,
+                name TEXT NOT NULL,
+                department TEXT NOT NULL,
+                job_title TEXT NOT NULL,
+                salary INTEGER NOT NULL,
+                hire_date TEXT NOT NULL,
+                location TEXT NOT NULL
+            );
+            CREATE TABLE attendance (
+                attendance_id INTEGER PRIMARY KEY,
+                employee_id INTEGER NOT NULL,
+                attendance_date TEXT NOT NULL,
+                status TEXT NOT NULL,
+                hours_worked REAL NOT NULL,
+                FOREIGN KEY(employee_id) REFERENCES employees(employee_id)
+            );
+            CREATE TABLE performance_reviews (
+                review_id INTEGER PRIMARY KEY,
+                employee_id INTEGER NOT NULL,
+                review_period TEXT NOT NULL,
+                rating INTEGER NOT NULL,
+                goal_completion REAL NOT NULL,
+                FOREIGN KEY(employee_id) REFERENCES employees(employee_id)
+            );
+            CREATE INDEX idx_employees_department ON employees(department);
+            CREATE INDEX idx_attendance_date ON attendance(attendance_date);
+            CREATE INDEX idx_reviews_employee ON performance_reviews(employee_id);
+        """)
+        departments = ["Engineering", "Sales", "Marketing", "Operations", "People", "Finance"]
+        titles = ["Analyst", "Associate", "Senior Associate", "Manager", "Specialist", "Lead"]
+        locations = ["Pune", "Nagpur", "Hyderabad", "Bengaluru", "Remote"]
+        employees = []
+        for employee_id in range(1, 251):
+            employees.append((
+                employee_id, f"Employee {employee_id:03d}", rng.choice(departments),
+                rng.choice(titles), rng.randint(320000, 2400000),
+                (BASE_DATE - timedelta(days=rng.randint(30, 3200))).isoformat(),
+                rng.choice(locations),
+            ))
+        connection.executemany("INSERT INTO employees VALUES (?, ?, ?, ?, ?, ?, ?)", employees)
+        attendance = []
+        attendance_id = 1
+        for employee_id in range(1, 251):
+            for day_offset in range(1, 9):
+                workday = BASE_DATE - timedelta(days=day_offset * 7)
+                status = rng.choices(["present", "remote", "leave", "absent"], weights=[65, 25, 8, 2])[0]
+                attendance.append((attendance_id, employee_id, workday.isoformat(), status, round(rng.uniform(6, 9), 1)))
+                attendance_id += 1
+        connection.executemany("INSERT INTO attendance VALUES (?, ?, ?, ?, ?)", attendance)
+        reviews = []
+        review_id = 1
+        for employee_id in range(1, 251):
+            for period in ("2025-H2", "2026-H1"):
+                reviews.append((review_id, employee_id, period, rng.randint(1, 5), round(rng.uniform(0.45, 1.0), 2)))
+                review_id += 1
+        connection.executemany("INSERT INTO performance_reviews VALUES (?, ?, ?, ?, ?)", reviews)
+        connection.commit()
+        return {"employees": len(employees), "attendance": len(attendance), "performance_reviews": len(reviews)}
+    finally:
+        connection.close()
+
+
 def build_finance() -> dict[str, int]:
     rng = random.Random(20261130)
     path = OUTPUT_DIR / "finance_analytics.db"
@@ -135,7 +204,7 @@ def build_customer_ops() -> dict[str, int]:
 
 
 def main() -> None:
-    for domain, counts in (("finance", build_finance()), ("customer operations", build_customer_ops())):
+    for domain, counts in (("HR", build_hr()), ("finance", build_finance()), ("customer operations", build_customer_ops())):
         print(f"Created synthetic {domain} dataset:")
         for table, count in counts.items():
             print(f"  {table}: {count:,} rows")
