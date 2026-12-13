@@ -1,4 +1,4 @@
-name: QueryMind frontend
+name: OpsPilot frontend
 
 on:
   push:
@@ -6,6 +6,7 @@ on:
       - main
       - feature/querymind-enterprise-frontend
       - feature/querymind-decision-intelligence
+      - feature/opspilot-operations-platform
     paths:
       - "frontend/**"
       - ".github/workflows/frontend.yml"
