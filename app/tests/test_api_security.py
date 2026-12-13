@@ -42,7 +42,7 @@ def test_client_cannot_escalate_role_with_request_json(monkeypatch):
     monkeypatch.setenv("QUERYMIND_VIEWER_API_KEY", "viewer-test-key")
     captured = {}
 
-    def fake_generate_and_run(question, role="viewer"):
+    def fake_generate_and_run(question, role="viewer", **kwargs):
         captured["question"] = question
         captured["role"] = role
         return {
