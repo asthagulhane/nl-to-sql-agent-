@@ -267,6 +267,12 @@ def read_latest_evaluation(
         )
 
     results = report.get("results", [])
+    by_dataset = report.get("by_dataset", {})
+    if not isinstance(by_dataset, dict):
+        raise HTTPException(
+            status_code=500,
+            detail="The latest evaluation domain summary has an invalid format.",
+        )
     if not isinstance(results, list):
         raise HTTPException(
             status_code=500,
@@ -277,9 +283,11 @@ def read_latest_evaluation(
         "available": True,
         "generated_at": report.get("generated_at"),
         "summary": report["summary"],
+        "by_dataset": by_dataset,
         "results": [
             {
                 "id": item.get("id"),
+                "dataset_id": item.get("dataset_id"),
                 "description": item.get("description"),
                 "question": item.get("question"),
                 "role": item.get("role"),
