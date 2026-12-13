@@ -65,3 +65,10 @@
 .dataset-empty h3{font:600 15px "Space Grotesk",sans-serif;margin:0;color:#e7efff}
 .dataset-empty p{max-width:620px;font-size:10px;line-height:1.8;color:#94a3bf;margin:0}
 .dataset-empty code{padding:7px 9px;border:1px solid #293751;border-radius:7px;background:#0a1221;color:#a9c9ff;font-size:9px}
+
+
+.domain-quality-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px;margin-top:14px}
+.domain-quality-card{display:grid;gap:5px;padding:12px;border:1px solid #2b3a55;border-radius:9px;background:#0b1424}
+.domain-quality-card span{font-size:8px;letter-spacing:.7px;color:#8fa2c2}
+.domain-quality-card strong{font:600 19px "Space Grotesk",sans-serif;color:#dce8ff}
+.domain-quality-card small{font-size:8px;color:#8394b1}
