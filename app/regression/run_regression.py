@@ -335,6 +335,26 @@ def run_case(case):
     }
 
 
+def summarize_by_dataset(results):
+    """Return pass counts and rates grouped by dataset identifier."""
+    grouped = {}
+    for result in results:
+        dataset_id = result.get("dataset_id", "configured")
+        bucket = grouped.setdefault(dataset_id, {"total": 0, "passed": 0, "failed": 0})
+        bucket["total"] += 1
+        if result.get("passed"):
+            bucket["passed"] += 1
+        else:
+            bucket["failed"] += 1
+
+    for bucket in grouped.values():
+        bucket["pass_rate"] = round(
+            bucket["passed"] / bucket["total"] * 100,
+            2,
+        ) if bucket["total"] else 0.0
+    return grouped
+
+
 def run_regression_suite():
     cases = load_cases()
 
@@ -383,6 +403,7 @@ def run_regression_suite():
                 2,
             ),
         },
+        "by_dataset": summarize_by_dataset(results),
         "results": results,
     }
 
