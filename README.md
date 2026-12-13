@@ -25,6 +25,7 @@ Rather than being another generic ticket CRUD clone, OpsPilot connects operation
 | Work queue | Search, status filtering, ticket details, assignment, comments and lifecycle transitions |
 | Ticket lifecycle | Create, assign, reprioritize, comment, start, pend, resolve, cancel and reopen through explicit transition rules |
 | SLA | Priority-based response window and deterministic at-risk / breached calculation |
+| AI-assisted triage | Groq-backed recommendation with deterministic fallback, evidence, related-ticket context and explicit human approval / dismissal |
 | Incidents | Create incident, assign owner, define severity and impact, link related tickets |
 | Services | Service catalogue, owning team, criticality and health |
 | Reports | Status distribution, priority mix, resolution rate and SLA-risk count |
@@ -89,7 +90,7 @@ The transition endpoint requires `expected_version`; invalid state changes retur
 - The operations database path can be configured with `OPSPILOT_DATABASE_PATH`.
 - Operational records are synthetic. Replace the demo seed with controlled import / migration before connecting real service-desk data.
 - The initial SLA model is deterministic and priority-based. Real deployments should use policy tables, business calendars, pause conditions and escalation schedules.
-- The AI workflow is intentionally staged after reliable deterministic workflows. A model outage must not prevent ticket creation, assignment or incident response.
+- Ticket triage can use Groq when configured and falls back to explainable keyword rules if the provider is absent or unavailable. Recommendations are stored with evidence and require an explicit human approval or dismissal. A model outage must not prevent ticket creation, assignment or incident response. The Groq key is optional for the OpsPilot operational workflows; it is required only for AI-assisted triage and the legacy QueryMind natural-language analytics.
 
 ## Validation
 
