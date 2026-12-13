@@ -129,3 +129,24 @@ def test_triage_is_explainable_and_requires_human_approval(tmp_path, monkeypatch
     assert reviewed.status_code == 200
     assert reviewed.json()["status"] == "accepted"
     assert reviewed.json()["ticket"]["version"] == 2
+
+
+def test_viewer_cannot_generate_triage_and_activity_is_immutable(tmp_path, monkeypatch):
+    monkeypatch.setenv("QUERYMIND_ADMIN_API_KEY", "ops-admin-test-key")
+    monkeypatch.setenv("QUERYMIND_VIEWER_API_KEY", "ops-viewer-test-key")
+    from app.app import operations
+    from app.main import app
+    monkeypatch.setattr(operations, "DB_PATH", tmp_path / "ops-audit.db")
+    operations.init_db()
+    client = TestClient(app)
+
+    denied = client.post("/api/ops/tickets/OP-1042/triage", headers={"X-API-Key":"ops-viewer-test-key"})
+    assert denied.status_code == 403
+
+    with operations.connect() as db:
+        event_id = db.execute("SELECT id FROM activity LIMIT 1").fetchone()["id"]
+        try:
+            db.execute("UPDATE activity SET detail='tampered' WHERE id=?", (event_id,))
+            assert False, "Activity records must reject updates."
+        except Exception as error:
+            assert "append-only" in str(error)
