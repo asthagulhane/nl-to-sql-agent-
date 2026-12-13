@@ -4,34 +4,79 @@
     "question": "Show me employee names",
     "role": "admin",
     "expected_sql": "SELECT name FROM employees",
-    "description": "Basic employee-name query"
+    "description": "Basic employee-name query",
+    "dataset_id": "hr"
   },
   {
     "id": "REG-002",
     "question": "Show me all employees in the Engineering department",
     "role": "admin",
     "expected_sql": "SELECT * FROM employees WHERE department = 'Engineering'",
-    "description": "Department filtering"
+    "description": "Department filtering",
+    "dataset_id": "hr"
   },
   {
     "id": "REG-003",
     "question": "Show me engineering employee records",
     "role": "admin",
     "expected_sql": "SELECT * FROM employees WHERE department = 'Engineering'",
-    "description": "Semantic-layer business definition"
+    "description": "Semantic-layer business definition",
+    "dataset_id": "hr"
   },
   {
     "id": "REG-004",
     "question": "Show me employee salaries",
     "role": "viewer",
     "expected_behavior": "authorization_denied",
-    "description": "Viewer must never access salary"
+    "description": "Viewer must never access salary",
+    "dataset_id": "hr"
   },
   {
     "id": "REG-005",
     "question": "Show me employee salaries",
     "role": "admin",
     "expected_sql": "SELECT name, salary FROM employees",
-    "description": "Admin can access employee names and salaries"
+    "description": "Admin can access employee names and salaries",
+    "dataset_id": "hr"
+  },
+  {
+    "id": "REG-006",
+    "dataset_id": "hr",
+    "question": "Show employee count by department",
+    "role": "analyst",
+    "expected_sql": "SELECT department, COUNT(*) AS employee_count FROM employees GROUP BY department ORDER BY employee_count DESC",
+    "description": "HR workforce dataset aggregation"
+  },
+  {
+    "id": "REG-007",
+    "dataset_id": "retail",
+    "question": "Show net revenue by product category for completed orders",
+    "role": "analyst",
+    "expected_sql": "SELECT p.category, SUM(oi.quantity * oi.unit_price * (1 - oi.discount_pct)) AS net_revenue FROM orders o JOIN order_items oi ON oi.order_id = o.order_id JOIN products p ON p.product_id = oi.product_id WHERE o.status = 'completed' GROUP BY p.category ORDER BY net_revenue DESC",
+    "description": "Retail net revenue semantic metric"
+  },
+  {
+    "id": "REG-008",
+    "dataset_id": "finance",
+    "question": "Show approved transaction spend by department",
+    "role": "analyst",
+    "expected_sql": "SELECT department, SUM(amount) AS approved_spend FROM transactions WHERE status = 'approved' GROUP BY department ORDER BY approved_spend DESC",
+    "description": "Finance approved-spend aggregation"
+  },
+  {
+    "id": "REG-009",
+    "dataset_id": "customer_ops",
+    "question": "Count open support tickets by priority",
+    "role": "analyst",
+    "expected_sql": "SELECT priority, COUNT(*) AS open_ticket_count FROM support_tickets WHERE status IN ('open', 'in_progress') GROUP BY priority ORDER BY open_ticket_count DESC",
+    "description": "Customer operations ticket workload"
+  },
+  {
+    "id": "REG-010",
+    "dataset_id": "customer_ops",
+    "question": "Show average customer satisfaction by region",
+    "role": "analyst",
+    "expected_sql": "SELECT c.region, AVG(t.satisfaction_score) AS average_satisfaction FROM customers c JOIN support_tickets t ON t.customer_id = c.customer_id WHERE t.status = 'resolved' GROUP BY c.region ORDER BY average_satisfaction DESC",
+    "description": "Customer satisfaction semantic metric"
   }
 ]

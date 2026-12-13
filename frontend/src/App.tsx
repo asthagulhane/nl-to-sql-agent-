@@ -1,12 +1,23 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
-  Activity, ArrowUpRight, Bot, BrainCircuit,
-  ChevronDown, CircleHelp, Command, Database, Download, Gauge, GitBranch, Layers3,
+  Activity, ArrowUpRight, BrainCircuit,
+  ChevronDown, CircleHelp, Command, Database, Download, Gauge, GitBranch,
   LockKeyhole, Menu, Network, Play, Radio, RefreshCw, ShieldCheck, Sparkles,
-  Workflow, X, Zap
+  X, Zap
 } from "lucide-react";
 
+type DatasetOption = { id: string; name: string; domain: string; description: string; tables?: string[] };
 type QueryPayload = {
+  dataset?: { id?: string; name?: string; domain?: string };
+  decision_brief?: {
+    status?: string; title?: string; summary?: string;
+    observations?: string[]; follow_up_questions?: string[]; limitations?: string[];
+  };
+  ml_insights?: {
+    status?: string; method?: string; columns_analyzed?: string[]; flagged_count?: number;
+    anomalies?: Array<{ column: string; row_number: number; value: number; anomaly_score: number }>;
+    caveat?: string;
+  };
   final_sql?: string | null;
   confidence?: number;
   reasoning?: string;
@@ -29,7 +40,7 @@ type Access = {
 };
 type EventResponse = { events?: Array<Record<string, unknown>>; count?: number };
 type EvaluationResult = {
-  id?: string; description?: string; question?: string; role?: string;
+  id?: string; dataset_id?: string; description?: string; question?: string; role?: string;
   passed?: boolean; reason?: string; latency_seconds?: number; confidence?: number;
   error_type?: string;
 };
@@ -37,31 +48,27 @@ type EvaluationReport = {
   available: boolean;
   generated_at?: string | null;
   summary?: { total?: number; passed?: number; failed?: number; pass_rate?: number } | null;
+  by_dataset?: Record<string, { total: number; passed: number; failed: number; pass_rate: number }>;
   results: EvaluationResult[];
 };
 
 const nav = [
-  { label: "OVERVIEW", items: [
-    { id: "overview", label: "Command center", icon: Gauge },
-    { id: "studio", label: "Intelligence studio", icon: BrainCircuit },
-    { id: "agents", label: "Agent workspace", icon: Bot }
-  ]},
-  { label: "INTELLIGENCE", items: [
-    { id: "knowledge", label: "Knowledge universe", icon: Database },
-    { id: "predictive", label: "Predictive intelligence", icon: Activity },
-    { id: "workflows", label: "Workflow automation", icon: Workflow },
-    { id: "industries", label: "Industry packs", icon: Layers3 }
+  { label: "WORKSPACE", items: [
+    { id: "overview", label: "Overview", icon: Gauge },
+    { id: "studio", label: "Ask your data", icon: BrainCircuit },
+    { id: "datasets", label: "Data sources", icon: Database }
   ]},
   { label: "TRUST & QUALITY", items: [
-    { id: "security", label: "Security center", icon: ShieldCheck },
-    { id: "evaluation", label: "Evaluation lab", icon: GitBranch },
-    { id: "observability", label: "Observability", icon: Radio }
+    { id: "security", label: "Security", icon: ShieldCheck },
+    { id: "evaluation", label: "AI evaluation", icon: GitBranch },
+    { id: "observability", label: "Activity", icon: Radio }
   ]}
 ];
 
 const pageMeta: Record<string, { eyebrow: string; title: string; subtitle: string }> = {
   overview: { eyebrow: "CONTROL PLANE / 01", title: "Intelligence, orchestrated.", subtitle: "A governed workspace for asking questions, exploring data and making decisions with confidence." },
   studio: { eyebrow: "QUERY ENGINE / 02", title: "Intelligence studio", subtitle: "Translate business questions into governed SQL, then inspect the reasoning and returned data." },
+  datasets: { eyebrow: "DATA SOURCES / 03", title: "Explore your data", subtitle: "Choose a business domain and see which synthetic demo datasets are ready to query." },
   agents: { eyebrow: "ORCHESTRATION / 03", title: "Agent workspace", subtitle: "A clear view of the orchestration capabilities planned around the existing QueryMind query pipeline." },
   knowledge: { eyebrow: "RETRIEVAL / 04", title: "Knowledge universe", subtitle: "Ground analytics in your database schema and semantic context." },
   predictive: { eyebrow: "DECISION SCIENCE / 05", title: "Predictive intelligence", subtitle: "A dedicated home for validated forecasting and machine-learning capabilities as they are integrated." },
@@ -72,11 +79,28 @@ const pageMeta: Record<string, { eyebrow: string; title: string; subtitle: strin
   observability: { eyebrow: "OPERATIONS / 10", title: "Observability", subtitle: "Inspect service health, query outcomes and the operational signals exposed by the backend." }
 };
 
-const examples = [
-  "Show the 10 customers with the highest total orders",
-  "Summarize revenue by month",
-  "List the available tables in the database"
-];
+const examplesByDataset: Record<string, string[]> = {
+  hr: [
+    "Show employee count by department",
+    "Compare attendance status across departments",
+    "Show the latest performance review summary"
+  ],
+  retail: [
+    "Show net revenue by product category",
+    "Find customers with the most completed orders",
+    "Compare monthly orders by sales channel"
+  ],
+  finance: [
+    "Show approved transaction spend by department",
+    "Compare monthly actual spend with budgets",
+    "Find the highest operating expense categories"
+  ],
+  customer_ops: [
+    "Count open support tickets by priority",
+    "Compare average resolution time by category",
+    "Show customer satisfaction by region"
+  ]
+};
 
 function MetricCard({ label, value, detail, icon: Icon, tone }: {
   label: string; value: string; detail: string; icon: typeof Activity; tone: string;
@@ -92,6 +116,21 @@ function StatusDot({ state }: { state: "online" | "offline" | "checking" }) {
   return <span className={`status-dot ${state}`} />;
 }
 
+function MiniBarChart({ title, data }: { title: string; data: Array<{ label: string; value: number }> }) {
+  const maximum = Math.max(...data.map(item => Math.abs(item.value)), 1);
+  return <section className="result-chart">
+    <div className="result-chart-heading"><span className="section-kicker">QUICK VISUAL</span><strong>{title}</strong></div>
+    <div className="result-chart-bars">
+      {data.map(item => <div className="result-chart-row" key={item.label}>
+        <span title={item.label}>{item.label}</span>
+        <div className="result-chart-track"><div className="result-chart-fill" style={{ width: `${Math.max(3, Math.abs(item.value) / maximum * 100)}%` }}/></div>
+        <strong>{item.value.toLocaleString(undefined, { maximumFractionDigits: 2 })}</strong>
+      </div>)}
+    </div>
+  </section>;
+}
+
+
 export default function App() {
   const [page, setPage] = useState("overview");
   const [health, setHealth] = useState<"online" | "offline" | "checking">("checking");
@@ -99,6 +138,8 @@ export default function App() {
   const [readiness, setReadiness] = useState<Readiness | null>(null);
   const [apiKey, setApiKey] = useState("");
   const [question, setQuestion] = useState("");
+  const [datasets, setDatasets] = useState<DatasetOption[]>([]);
+  const [datasetId, setDatasetId] = useState("hr");
   const [busy, setBusy] = useState(false);
   const [queryResult, setQueryResult] = useState<QueryPayload | null>(null);
   const [queryError, setQueryError] = useState("");
@@ -114,8 +155,50 @@ export default function App() {
   const [connectionError, setConnectionError] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
+  useEffect(() => {
+    let active = true;
+    fetch("/api/datasets")
+      .then(response => {
+        if (!response.ok) throw new Error("Dataset catalog unavailable");
+        return response.json();
+      })
+      .then(data => {
+        if (!active) return;
+        const available = Array.isArray(data.datasets) ? data.datasets as DatasetOption[] : [];
+        setDatasets(available);
+        if (available.length && !available.some(item => item.id === datasetId)) {
+          setDatasetId(available[0].id);
+        }
+      })
+      .catch(() => { if (active) setDatasets([]); });
+    return () => { active = false; };
+  }, []);
+
   const rows = queryResult?.results ?? [];
   const columns = useMemo(() => [...new Set(rows.flatMap(row => Object.keys(row)))], [rows]);
+  const chartData = useMemo(() => {
+    const metric = columns.find(column =>
+      !column.toLowerCase().includes("id") &&
+      rows.some(row => typeof row[column] === "number")
+    );
+    const category = columns.find(column => {
+      const values = rows.map(row => row[column]).filter(value => typeof value === "string");
+      return new Set(values).size > 1 && new Set(values).size <= 8;
+    });
+    if (!metric || !category) return null;
+    const groups = new Map<string, number[]>();
+    for (const row of rows) {
+      const label = row[category];
+      const value = row[metric];
+      if (typeof label !== "string" || typeof value !== "number") continue;
+      groups.set(label, [...(groups.get(label) ?? []), value]);
+    }
+    const data = [...groups.entries()].map(([label, values]) => ({
+      label,
+      value: values.reduce((total, value) => total + value, 0) / values.length
+    })).sort((left, right) => right.value - left.value).slice(0, 8);
+    return data.length > 1 ? { title: `Average ${metric} by ${category}`, data } : null;
+  }, [rows, columns]);
 
   const checkHealth = async () => {
     setHealth("checking");
@@ -236,7 +319,7 @@ export default function App() {
       const response = await fetch("/query", {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-API-Key": apiKey.trim() },
-        body: JSON.stringify({ question: question.trim() })
+        body: JSON.stringify({ question: question.trim(), ...(datasets.length ? { dataset_id: datasetId } : {}) })
       });
       const payload = await response.json();
       if (!response.ok) {
@@ -267,6 +350,7 @@ export default function App() {
   };
 
   const current = pageMeta[page] ?? pageMeta.overview;
+  const examples = examplesByDataset[datasetId] ?? examplesByDataset.hr;
 
   return <div className="app-shell">
     <aside className={`sidebar ${sidebarOpen ? "sidebar-open" : ""}`}>
@@ -324,6 +408,11 @@ export default function App() {
             <article className="surface query-launch">
               <div className="surface-heading"><div><span className="section-kicker">START EXPLORING</span><h3>Ask your data a question</h3><p>Go from business question to inspectable SQL.</p></div><div className="heading-symbol"><Sparkles size={19}/></div></div>
               <form onSubmit={runQuery}>
+                <label className="field-label" htmlFor="overview-dataset">DATA SOURCE</label>
+                <select id="overview-dataset" className="text-input" value={datasetId} onChange={event => setDatasetId(event.target.value)} disabled={!datasets.length}>
+                  {datasets.map(dataset => <option key={dataset.id} value={dataset.id}>{dataset.name}</option>)}
+                </select>
+                {!datasets.length && <p className="muted-note">No demo sources are ready yet. Queries will use the server-configured database until demo datasets are generated.</p>}
                 <label className="field-label" htmlFor="overview-question">YOUR QUESTION</label>
                 <textarea id="overview-question" className="question-input" value={question} onChange={event => setQuestion(event.target.value)} placeholder="e.g. Show monthly revenue trends for the last 12 months..." rows={3}/>
                 <div className="form-bottom"><span>Requires an authenticated API key</span><button className="primary-button" type="submit" disabled={busy || !apiKey.trim() || !question.trim()}><Play size={14} fill="currentColor"/>{busy ? "Executing..." : "Run query"}</button></div>
@@ -357,13 +446,31 @@ export default function App() {
         {page === "studio" && <section className="surface studio-surface">
           <div className="surface-heading"><div><span className="section-kicker">NATURAL LANGUAGE TO SQL</span><h3>Query workspace</h3><p>Requests are processed by your existing authenticated FastAPI pipeline.</p></div><span className="response-tag">GOVERNED EXECUTION</span></div>
           <form onSubmit={runQuery}>
+            <label className="field-label" htmlFor="studio-dataset">DATA SOURCE</label>
+            <select id="studio-dataset" className="text-input" value={datasetId} onChange={event => setDatasetId(event.target.value)} disabled={!datasets.length}>
+              {datasets.map(dataset => <option key={dataset.id} value={dataset.id}>{dataset.name}</option>)}
+            </select>
+            {!datasets.length && <p className="muted-note">No demo sources are ready yet. Queries will use the server-configured database until demo datasets are generated.</p>}
             <label className="field-label" htmlFor="studio-question">BUSINESS QUESTION</label>
             <textarea id="studio-question" className="question-input studio-question" value={question} onChange={event => setQuestion(event.target.value)} placeholder="Describe the data you want to understand..." rows={4}/>
             <div className="form-bottom"><span>Maximum question length is enforced by the backend.</span><button className="primary-button" type="submit" disabled={busy || !apiKey.trim() || !question.trim()}><Play size={14} fill="currentColor"/>{busy ? "Executing..." : "Execute query"}</button></div>
           </form>
           {queryError && <div className="inline-error">{queryError}</div>}
           {queryResult && <div className="result-stack">
-            <div className="result-heading"><div><span className="section-kicker">EXECUTION OUTPUT</span><h3>Generated SQL</h3></div><span className="response-tag">{queryResult.row_count ?? rows.length} ROWS</span></div>
+            {chartData && <MiniBarChart title={chartData.title} data={chartData.data}/>}
+            {queryResult.ml_insights?.status !== "insufficient_data" && queryResult.ml_insights && <section className="ml-insights">
+              <div className="decision-brief-header"><div><span className="section-kicker">ML SIGNAL SCAN · {queryResult.ml_insights.method}</span><h3>{queryResult.ml_insights.flagged_count ?? 0} potential outliers</h3></div><span className="response-tag">{queryResult.ml_insights.status === "signals_found" ? "REVIEW SIGNALS" : "NO SIGNALS"}</span></div>
+              {queryResult.ml_insights.anomalies?.length ? <div className="table-scroll"><table className="data-table"><thead><tr><th>Metric</th><th>Result row</th><th>Value</th><th>Anomaly score</th></tr></thead><tbody>{queryResult.ml_insights.anomalies.map((item,index) => <tr key={index}><td>{item.column}</td><td>{item.row_number}</td><td>{item.value.toLocaleString()}</td><td>{item.anomaly_score}</td></tr>)}</tbody></table></div> : <p className="decision-brief-note">No statistical outliers were flagged in the analyzed numeric columns.</p>}
+              <p className="decision-brief-note">{queryResult.ml_insights.caveat}</p>
+            </section>}
+            {queryResult.decision_brief?.status === "ready" && <section className="decision-brief">
+              <div className="decision-brief-header"><div><span className="section-kicker">EVIDENCE-BACKED SUMMARY</span><h3>{queryResult.decision_brief.title ?? "Decision brief"}</h3></div><span className="response-tag">DATA GROUNDED</span></div>
+              <p className="decision-brief-summary">{queryResult.decision_brief.summary}</p>
+              {!!queryResult.decision_brief.observations?.length && <><h4>What the returned data shows</h4><ul>{queryResult.decision_brief.observations.map((item,index) => <li key={index}>{item}</li>)}</ul></>}
+              {!!queryResult.decision_brief.follow_up_questions?.length && <><h4>Questions to investigate next</h4><ul>{queryResult.decision_brief.follow_up_questions.map((item,index) => <li key={index}>{item}</li>)}</ul></>}
+              {!!queryResult.decision_brief.limitations?.length && <p className="decision-brief-note">{queryResult.decision_brief.limitations.join(" ")}</p>}
+            </section>}
+            <div className="result-heading"><div><span className="section-kicker">EXECUTION OUTPUT</span><h3>Generated SQL</h3></div><span className="response-tag">{queryResult.dataset?.name ?? "SELECTED DATA"} · {queryResult.row_count ?? rows.length} ROWS</span></div>
             <pre className="sql-block">{queryResult.final_sql ?? "No SQL returned by the backend."}</pre>
             {queryResult.reasoning && <div className="reasoning-box"><strong>Agent reasoning</strong><p>{queryResult.reasoning}</p></div>}
             {queryResult.confidence !== undefined && <div className="confidence-row"><span>Model confidence</span><strong>{queryResult.confidence}/10</strong></div>}
@@ -373,6 +480,19 @@ export default function App() {
             {queryResult.truncated && <div className="notice">The backend truncated this result according to its configured row limit.</div>}
             {!!queryResult.attempts?.length && <details className="attempt-details"><summary>Inspect execution attempts ({queryResult.attempts.length})</summary><pre>{JSON.stringify(queryResult.attempts,null,2)}</pre></details>}
           </div>}
+        </section>}
+
+        {page === "datasets" && <section className="content-grid dataset-grid">
+          {datasets.length ? datasets.map(dataset => <article className="surface dataset-card" key={dataset.id}>
+            <div className="surface-heading"><div><span className="section-kicker">{dataset.domain.toUpperCase()} DOMAIN</span><h3>{dataset.name}</h3><p>{dataset.description}</p></div><div className="heading-symbol"><Database size={18}/></div></div>
+            <div className="dataset-tables">{(dataset.tables ?? []).map(table => <span key={table}>{table}</span>)}</div>
+            <button className="primary-button full-button" onClick={() => { setDatasetId(dataset.id); setPage("studio"); }}>Ask this dataset <ArrowUpRight size={14}/></button>
+          </article>) : <article className="surface dataset-empty">
+            <div className="empty-icon"><Database size={21}/></div><h3>No demo datasets generated yet</h3>
+            <p>Generate the synthetic HR, finance and customer-operations databases, then generate the retail demo database. QueryMind will list each available source here.</p>
+            <code>python app/demo/seed_domain_demos.py</code>
+            <code>python app/demo/seed_retail_demo.py</code>
+          </article>}
         </section>}
 
         {page === "security" && <section className="content-grid security-grid">
@@ -444,12 +564,17 @@ export default function App() {
             <div className="response-summary">
               <div><strong>Report generated</strong><span>{evaluation.generated_at ? new Date(evaluation.generated_at).toLocaleString() : "Timestamp not recorded"}</span></div>
             </div>
+            {!!evaluation.by_dataset && <div className="domain-quality-grid">
+              {Object.entries(evaluation.by_dataset).map(([domain, metrics]) => <div className="domain-quality-card" key={domain}>
+                <span>{domain.replace("_", " ").toUpperCase()}</span><strong>{metrics.pass_rate}%</strong><small>{metrics.passed}/{metrics.total} cases passed · {metrics.failed} failed</small>
+              </div>)}
+            </div>}
             <div className="table-scroll" style={{ marginTop: 16 }}>
               <table className="data-table">
-                <thead><tr><th>Case</th><th>Scenario</th><th>Role</th><th>Result</th><th>Latency</th><th>Confidence</th><th>Details</th></tr></thead>
+                <thead><tr><th>Case</th><th>Scenario</th><th>Domain</th><th>Role</th><th>Result</th><th>Latency</th><th>Confidence</th><th>Details</th></tr></thead>
                 <tbody>{evaluation.results.map((item, index) => <tr key={item.id ?? index}>
                   <td>{item.id ?? "—"}</td><td style={{ whiteSpace: "normal", minWidth: 180 }}>{item.description ?? item.question ?? "—"}</td>
-                  <td>{item.role ?? "—"}</td>
+                  <td>{item.dataset_id ?? "—"}</td><td>{item.role ?? "—"}</td>
                   <td><span className={item.passed ? "service-state online" : "service-state offline"}>{item.passed ? "Passed" : "Failed"}</span></td>
                   <td>{typeof item.latency_seconds === "number" ? `${item.latency_seconds.toFixed(3)} s` : "—"}</td>
                   <td>{item.confidence ?? "—"}</td><td style={{ whiteSpace: "normal", minWidth: 220 }}>{item.reason ?? item.error_type ?? "—"}</td>
@@ -459,7 +584,7 @@ export default function App() {
           </>}
         </section>}
 
-        {page !== "overview" && page !== "studio" && page !== "security" && page !== "observability" && page !== "evaluation" && <section className="surface module-surface">
+        {page !== "overview" && page !== "studio" && page !== "datasets" && page !== "security" && page !== "observability" && page !== "evaluation" && <section className="surface module-surface">
           <div className="module-illustration"><div className="module-orbit"><Sparkles size={31}/></div></div>
           <span className="section-kicker">CAPABILITY WORKSPACE</span>
           <h2>{current.title}</h2>

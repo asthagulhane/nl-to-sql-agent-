@@ -23,6 +23,12 @@ RUN python -m pip install --upgrade pip \
     && python -m pip install --default-timeout=120 --retries=5 -r requirements.txt
 
 COPY app/ ./app/
+
+# Seed reproducible synthetic domain databases into the image.
+# The original sample.db remains unchanged for legacy API clients.
+RUN python app/demo/seed_domain_demos.py \
+    && python app/demo/seed_retail_demo.py
+
 COPY --from=frontend-build /frontend/dist ./app/frontend_dist/
 
 # The application writes audit events to /tmp by default in containers.

@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - feature/querymind-enterprise-frontend
+      - feature/querymind-decision-intelligence
     paths:
       - "frontend/**"
       - ".github/workflows/frontend.yml"

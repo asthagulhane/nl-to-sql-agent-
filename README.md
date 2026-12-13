@@ -27,6 +27,12 @@ QueryMind is a FastAPI application that converts natural-language analytics ques
 - LLM-assisted SQL correction for eligible execution failures
 - JSONL audit trail and security-event feed
 - Pytest API and security tests
+- Allowlisted multi-domain demo data packs for HR, retail, finance, and customer operations
+- Domain-aware business glossary with approved definitions and synonym matching
+- Evidence-backed decision briefs computed from authorized, masked query results
+- Lightweight automatic category/metric charts in the React workspace
+- Bounded Isolation Forest anomaly screening with minimum-sample and truncation caveats
+- Multi-domain SQL result-equivalence regression cases
 - Deterministic synthetic retail analytics data pack (customers, orders, products, support, sessions)
 - Configurable SQLite database path via `QUERYMIND_DATABASE_PATH`
 - GitHub Actions workflow and Docker packaging
@@ -57,7 +63,12 @@ SQL validation + governance
         +--> Query timeout + row cap
         |
         v
-Result masking --> JSON response
+Result masking --> Evidence-backed decision brief
+        |
+        +--> Bounded anomaly screening (Isolation Forest)
+        |
+        v
+      JSON response
         |
         +--> Audit log / security events
 ```
@@ -100,7 +111,7 @@ Run commands from the repository root.
    python -m uvicorn app.main:app --host 127.0.0.1 --port 8010 --env-file app/.env
    ```
 
-6. Build the React frontend with `cd frontend; npm install; npm run build` before starting the API if you want `/ui` to serve the React dashboard locally. Otherwise `/ui` falls back to the legacy HTML interface. The Docker image builds and packages the React frontend automatically. Open [http://127.0.0.1:8010/ui](http://127.0.0.1:8010/ui). The liveness endpoint is [http://127.0.0.1:8010/health](http://127.0.0.1:8010/health); dependency readiness is [http://127.0.0.1:8010/ready](http://127.0.0.1:8010/ready).
+6. To serve the React dashboard from FastAPI locally, run `cd frontend; npm install; npm run build:api; cd ..` before starting the API. This builds the app and copies it into `app/frontend_dist`; otherwise `/ui` falls back to the legacy HTML interface. For hot reload, run the API in one terminal and `cd frontend; npm run dev` in another, then open [http://127.0.0.1:5173](http://127.0.0.1:5173). Vite proxies API requests to port 8000. Open [http://127.0.0.1:8010/ui](http://127.0.0.1:8010/ui) when using the built dashboard. The Docker image builds the React frontend and seeds all four demo databases automatically. The liveness endpoint is [http://127.0.0.1:8010/health](http://127.0.0.1:8010/health); dependency readiness is [http://127.0.0.1:8010/ready](http://127.0.0.1:8010/ready).
 
 ### Example PowerShell API request
 
@@ -152,3 +163,28 @@ Run `python -m pytest -q app/tests` locally. GitHub Actions is intended to run t
 ## Security boundaries and future work
 
 See [SECURITY.md](SECURITY.md). Before production use, the project needs deployment-grade secret management, HTTPS, shared rate limiting across workers, persistent/shared security-event storage, monitoring, backup and recovery, and load testing. The sample database and local configuration are for development and demonstration.
+
+
+## Multi-domain demo datasets
+
+QueryMind supports a server-side allowlist of demo datasets. The browser sends a dataset ID; it never supplies a database path. The API resolves IDs to known files and executes through the existing read-only SQLite connection and role-based authorizer.
+
+Generate the synthetic domain databases from the repository root:
+
+```powershell
+python app/demo/seed_domain_demos.py
+python app/demo/seed_retail_demo.py
+```
+
+This creates HR, finance, customer-operations, and retail demo databases under `app/demo/`. The records are deterministic synthetic data and contain no real people or customer records. The original `app/sample.db` remains untouched for legacy API requests that omit `dataset_id`.
+
+The UI lists only datasets whose database files exist. If the generators have not been run, the corresponding domain will not appear in the selector.
+
+
+Run the multi-domain LLM-backed regression suite after generating all four datasets:
+
+```powershell
+python app/regression/run_regression.py
+```
+
+The suite compares generated-query results with verified SQL results for HR, retail, finance and customer operations, and includes a role-based salary-access denial case. It uses your configured Groq credentials and is not part of offline CI.
