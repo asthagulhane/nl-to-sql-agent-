@@ -101,8 +101,9 @@ def test_ops_incident_ticket_link_and_reports(tmp_path, monkeypatch):
 def test_triage_is_explainable_and_requires_human_approval(tmp_path, monkeypatch):
     monkeypatch.setenv("QUERYMIND_ADMIN_API_KEY", "ops-admin-test-key")
     monkeypatch.setenv("GROQ_API_KEY", "ci-placeholder-not-a-real-key")
-    from app.app import operations
+    from app.app import operations, llm_service
     from app.main import app
+    monkeypatch.setattr(llm_service, "client", None)
     monkeypatch.setattr(operations, "DB_PATH", tmp_path / "ops-triage.db")
     operations.init_db()
     client = TestClient(app)
