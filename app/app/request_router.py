@@ -11,6 +11,10 @@ ANALYTICS_TERMS = {
     "compare", "comparison", "highest", "lowest",
     "increase", "decrease", "decline", "performance",
     "monthly", "weekly", "yearly", "quarterly",
+    "attendance", "absent", "leave", "workforce", "performance",
+    "transaction", "transactions", "budget", "budgets", "expense", "expenses",
+    "cost", "costs", "ticket", "tickets", "support", "satisfaction",
+    "resolution", "segment", "conversion", "margin", "profitability",
 }
 
 ANALYTICS_PHRASES = (
