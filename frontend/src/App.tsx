@@ -98,6 +98,21 @@ function StatusDot({ state }: { state: "online" | "offline" | "checking" }) {
   return <span className={`status-dot ${state}`} />;
 }
 
+function MiniBarChart({ title, data }: { title: string; data: Array<{ label: string; value: number }> }) {
+  const maximum = Math.max(...data.map(item => Math.abs(item.value)), 1);
+  return <section className="result-chart">
+    <div className="result-chart-heading"><span className="section-kicker">QUICK VISUAL</span><strong>{title}</strong></div>
+    <div className="result-chart-bars">
+      {data.map(item => <div className="result-chart-row" key={item.label}>
+        <span title={item.label}>{item.label}</span>
+        <div className="result-chart-track"><div className="result-chart-fill" style={{ width: `${Math.max(3, Math.abs(item.value) / maximum * 100)}%` }}/></div>
+        <strong>{item.value.toLocaleString(undefined, { maximumFractionDigits: 2 })}</strong>
+      </div>)}
+    </div>
+  </section>;
+}
+
+
 export default function App() {
   const [page, setPage] = useState("overview");
   const [health, setHealth] = useState<"online" | "offline" | "checking">("checking");
@@ -143,6 +158,29 @@ export default function App() {
 
   const rows = queryResult?.results ?? [];
   const columns = useMemo(() => [...new Set(rows.flatMap(row => Object.keys(row)))], [rows]);
+  const chartData = useMemo(() => {
+    const metric = columns.find(column =>
+      !column.toLowerCase().includes("id") &&
+      rows.some(row => typeof row[column] === "number")
+    );
+    const category = columns.find(column => {
+      const values = rows.map(row => row[column]).filter(value => typeof value === "string");
+      return new Set(values).size > 1 && new Set(values).size <= 8;
+    });
+    if (!metric || !category) return null;
+    const groups = new Map<string, number[]>();
+    for (const row of rows) {
+      const label = row[category];
+      const value = row[metric];
+      if (typeof label !== "string" || typeof value !== "number") continue;
+      groups.set(label, [...(groups.get(label) ?? []), value]);
+    }
+    const data = [...groups.entries()].map(([label, values]) => ({
+      label,
+      value: values.reduce((total, value) => total + value, 0) / values.length
+    })).sort((left, right) => right.value - left.value).slice(0, 8);
+    return data.length > 1 ? { title: `Average ${metric} by ${category}`, data } : null;
+  }, [rows, columns]);
 
   const checkHealth = async () => {
     setHealth("checking");
@@ -398,6 +436,7 @@ export default function App() {
           </form>
           {queryError && <div className="inline-error">{queryError}</div>}
           {queryResult && <div className="result-stack">
+            {chartData && <MiniBarChart title={chartData.title} data={chartData.data}/>}
             {queryResult.decision_brief?.status === "ready" && <section className="decision-brief">
               <div className="decision-brief-header"><div><span className="section-kicker">EVIDENCE-BACKED SUMMARY</span><h3>{queryResult.decision_brief.title ?? "Decision brief"}</h3></div><span className="response-tag">DATA GROUNDED</span></div>
               <p className="decision-brief-summary">{queryResult.decision_brief.summary}</p>
