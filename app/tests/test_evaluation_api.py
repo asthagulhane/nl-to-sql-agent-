@@ -59,9 +59,11 @@ def test_admin_receives_latest_sanitized_evaluation_report(monkeypatch, tmp_path
         json.dumps({
             "generated_at": "2026-12-03T10:00:00+00:00",
             "summary": {"total": 2, "passed": 1, "failed": 1, "pass_rate": 50.0},
+            "by_dataset": {"hr": {"total": 1, "passed": 1, "failed": 0, "pass_rate": 100.0}},
             "results": [
                 {
                     "id": "REG-001",
+                    "dataset_id": "hr",
                     "description": "Basic query",
                     "question": "Show employees",
                     "role": "admin",
@@ -87,7 +89,9 @@ def test_admin_receives_latest_sanitized_evaluation_report(monkeypatch, tmp_path
     payload = response.json()
     assert payload["available"] is True
     assert payload["summary"]["pass_rate"] == 50.0
+    assert payload["by_dataset"]["hr"]["pass_rate"] == 100.0
     assert payload["results"][0]["id"] == "REG-001"
+    assert payload["results"][0]["dataset_id"] == "hr"
     assert "generated_sql" not in payload["results"][0]
     assert "attempts" not in payload["results"][0]
 
