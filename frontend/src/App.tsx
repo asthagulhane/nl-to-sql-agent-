@@ -40,7 +40,7 @@ type Access = {
 };
 type EventResponse = { events?: Array<Record<string, unknown>>; count?: number };
 type EvaluationResult = {
-  id?: string; description?: string; question?: string; role?: string;
+  id?: string; dataset_id?: string; description?: string; question?: string; role?: string;
   passed?: boolean; reason?: string; latency_seconds?: number; confidence?: number;
   error_type?: string;
 };
