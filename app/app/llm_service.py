@@ -39,11 +39,6 @@ MAX_SQL_LENGTH = 20_000
 
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 
-if not GROQ_API_KEY:
-    raise RuntimeError(
-        "GROQ_API_KEY was not found. "
-        "Check the project's .env configuration."
-    )
 
 def create_groq_client(api_key: str):
     """Create a bounded Groq client with SDK retries disabled.
@@ -58,7 +53,7 @@ def create_groq_client(api_key: str):
     )
 
 
-client = create_groq_client(GROQ_API_KEY)
+client = create_groq_client(GROQ_API_KEY) if GROQ_API_KEY else None
 
 
 
@@ -269,6 +264,9 @@ def generate_sql(
     role: str = "viewer",
     domain: str = "hr",
 ) -> dict:
+
+    if client is None:
+        raise RuntimeError("Groq is not configured. Set GROQ_API_KEY to enable QueryMind's AI analytics.")
 
     semantic_context = build_semantic_context(question, domain=domain)
 
