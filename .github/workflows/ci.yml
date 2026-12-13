@@ -1,9 +1,9 @@
-name: QueryMind CI
+name: OpsPilot / QueryMind CI
 
 on:
   pull_request:
   push:
-    branches: [main, feature/querymind-production-hardening, feature/querymind-enterprise-frontend, feature/querymind-decision-intelligence]
+    branches: [main, feature/querymind-production-hardening, feature/querymind-enterprise-frontend, feature/querymind-decision-intelligence, feature/opspilot-operations-platform]
   workflow_dispatch:
 
 permissions:
@@ -28,6 +28,9 @@ jobs:
         env:
           GROQ_API_KEY: ci-placeholder-not-a-real-key
           QUERYMIND_API_KEY: ci-placeholder-not-a-real-key
+          QUERYMIND_VIEWER_API_KEY: ci-placeholder-viewer-key
+          QUERYMIND_ANALYST_API_KEY: ci-placeholder-analyst-key
+          QUERYMIND_ADMIN_API_KEY: ci-placeholder-admin-key
         run: python -m pytest -q app/tests
 
   frontend-build:
