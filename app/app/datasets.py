@@ -22,7 +22,7 @@ DATASET_SPECS = {
         "domain": "retail",
         "description": "Orders, products, customers and support operations.",
         "filename": "retail_analytics.db",
-        "tables": ["customers", "products", "orders", "order_items", "support_tickets", "web_sessions"],
+        "tables": ["customers", "products", "orders", "order_items", "support_tickets", "web_sessions", "vw_order_revenue", "vw_customer_lifecycle", "vw_product_performance", "vw_channel_conversion", "vw_support_quality"],
     },
     "finance": {
         "name": "Finance operations",
