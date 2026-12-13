@@ -22,3 +22,14 @@
 @media(max-width:850px){.overview-grid,.lower-grid,.security-grid{grid-template-columns:1fr}.hero-art{opacity:.32;right:1%}.hero-content{max-width:75%}}
 @media(max-width:680px){.sidebar{position:fixed;left:-270px;top:0;bottom:0;width:258px;height:100vh;transition:left .22s;box-shadow:15px 0 50px #0008}.sidebar.sidebar-open{left:0}.mobile-close{display:grid;place-items:center;margin-left:auto;border:0;background:transparent;color:#aab8d0}.mobile-menu{display:grid;place-items:center;border:1px solid #2a3955;background:#111a2d;color:#c3d0e7;border-radius:7px;width:31px;height:31px}.topbar{height:57px;padding:0 15px}.topbar-left{gap:10px}.page-content{padding:23px 14px}.page-heading{align-items:flex-start;flex-direction:column;gap:12px}.page-heading h1{font-size:26px}.hero-banner{padding:21px;min-height:230px}.hero-content{max-width:100%}.hero-art{right:-38px;opacity:.2}.metric-grid{gap:8px}.metric-card{padding:12px}.metric-value{font-size:16px}.metric-detail{font-size:8px}.surface{padding:14px}.environment-pill{font-size:7px}.topbar-divider,.help-button{display:none}}
 @media(max-width:390px){.metric-grid{grid-template-columns:1fr 1fr}.metric-top{font-size:8px}.form-bottom{align-items:flex-start;flex-direction:column}.primary-button{width:100%}.security-facts{grid-template-columns:1fr}}
+
+
+/* Evidence-backed decision brief */
+.decision-brief{margin:0 0 22px;padding:18px;border:1px solid #34476b;border-radius:12px;background:linear-gradient(145deg,#172640,#111b2d)}
+.decision-brief-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.decision-brief-header h3{font:600 16px "Space Grotesk",sans-serif;color:#edf3ff;margin:6px 0 0}
+.decision-brief-summary{font-size:11px;line-height:1.8;color:#c0cde4;margin:12px 0}
+.decision-brief h4{font-size:10px;letter-spacing:.5px;color:#9fb4df;margin:14px 0 7px}
+.decision-brief ul{padding-left:18px;margin:0;display:grid;gap:6px}
+.decision-brief li{font-size:10px;line-height:1.7;color:#c5d2e8}
+.decision-brief-note{margin:14px 0 0;padding-top:10px;border-top:1px solid #2a3a56;color:#8798b5;font-size:9px;line-height:1.7}
