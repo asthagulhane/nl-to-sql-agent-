@@ -404,7 +404,10 @@ def query(
         dataset["name"],
         truncated=bool(result.get("truncated", False)),
     )
-    result["ml_insights"] = analyze_anomalies(result.get("results"))
+    result["ml_insights"] = analyze_anomalies(
+        result.get("results"),
+        truncated=bool(result.get("truncated", False)),
+    )
 
     # 7. Audit the query outcome.
     results = result.get("results")
