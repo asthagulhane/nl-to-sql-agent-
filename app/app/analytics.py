@@ -3,6 +3,7 @@
 This is an exploratory signal only. It does not classify fraud, risk, or causation.
 """
 from typing import Any
+import math
 
 
 def analyze_anomalies(
@@ -23,16 +24,19 @@ def analyze_anomalies(
     numeric_columns: dict[str, list[tuple[int, float]]] = {}
     for column in dict.fromkeys(key for row in rows for key in row):
         lowered = column.lower()
-        if any(token in lowered for token in ("_id", " id", "code", "zip", "phone")):
+        if lowered in {"id", "rowid"} or any(token in lowered for token in ("_id", " id", "code", "zip", "phone")):
             continue
         values = [
             (index, float(row[column]))
             for index, row in enumerate(rows)
             if isinstance(row.get(column), (int, float))
             and not isinstance(row.get(column), bool)
+            and math.isfinite(float(row[column]))
         ]
         if len(values) >= minimum_samples:
             numeric_columns[column] = values
+            if len(numeric_columns) >= 10:
+                break
 
     if not numeric_columns:
         return {
