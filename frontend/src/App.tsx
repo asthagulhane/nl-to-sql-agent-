@@ -6,7 +6,7 @@ import {
   Workflow, X, Zap
 } from "lucide-react";
 
-type DatasetOption = { id: string; name: string; domain: string; description: string };
+type DatasetOption = { id: string; name: string; domain: string; description: string; tables?: string[] };
 type QueryPayload = {
   dataset?: { id?: string; name?: string; domain?: string };
   decision_brief?: {
@@ -52,27 +52,22 @@ type EvaluationReport = {
 };
 
 const nav = [
-  { label: "OVERVIEW", items: [
-    { id: "overview", label: "Command center", icon: Gauge },
-    { id: "studio", label: "Intelligence studio", icon: BrainCircuit },
-    { id: "agents", label: "Agent workspace", icon: Bot }
-  ]},
-  { label: "INTELLIGENCE", items: [
-    { id: "knowledge", label: "Knowledge universe", icon: Database },
-    { id: "predictive", label: "Predictive intelligence", icon: Activity },
-    { id: "workflows", label: "Workflow automation", icon: Workflow },
-    { id: "industries", label: "Industry packs", icon: Layers3 }
+  { label: "WORKSPACE", items: [
+    { id: "overview", label: "Overview", icon: Gauge },
+    { id: "studio", label: "Ask your data", icon: BrainCircuit },
+    { id: "datasets", label: "Data sources", icon: Database }
   ]},
   { label: "TRUST & QUALITY", items: [
-    { id: "security", label: "Security center", icon: ShieldCheck },
-    { id: "evaluation", label: "Evaluation lab", icon: GitBranch },
-    { id: "observability", label: "Observability", icon: Radio }
+    { id: "security", label: "Security", icon: ShieldCheck },
+    { id: "evaluation", label: "AI evaluation", icon: GitBranch },
+    { id: "observability", label: "Activity", icon: Radio }
   ]}
 ];
 
 const pageMeta: Record<string, { eyebrow: string; title: string; subtitle: string }> = {
   overview: { eyebrow: "CONTROL PLANE / 01", title: "Intelligence, orchestrated.", subtitle: "A governed workspace for asking questions, exploring data and making decisions with confidence." },
   studio: { eyebrow: "QUERY ENGINE / 02", title: "Intelligence studio", subtitle: "Translate business questions into governed SQL, then inspect the reasoning and returned data." },
+  datasets: { eyebrow: "DATA SOURCES / 03", title: "Explore your data", subtitle: "Choose a business domain and see which synthetic demo datasets are ready to query." },
   agents: { eyebrow: "ORCHESTRATION / 03", title: "Agent workspace", subtitle: "A clear view of the orchestration capabilities planned around the existing QueryMind query pipeline." },
   knowledge: { eyebrow: "RETRIEVAL / 04", title: "Knowledge universe", subtitle: "Ground analytics in your database schema and semantic context." },
   predictive: { eyebrow: "DECISION SCIENCE / 05", title: "Predictive intelligence", subtitle: "A dedicated home for validated forecasting and machine-learning capabilities as they are integrated." },
@@ -466,6 +461,19 @@ export default function App() {
           </div>}
         </section>}
 
+        {page === "datasets" && <section className="content-grid dataset-grid">
+          {datasets.length ? datasets.map(dataset => <article className="surface dataset-card" key={dataset.id}>
+            <div className="surface-heading"><div><span className="section-kicker">{dataset.domain.toUpperCase()} DOMAIN</span><h3>{dataset.name}</h3><p>{dataset.description}</p></div><div className="heading-symbol"><Database size={18}/></div></div>
+            <div className="dataset-tables">{(dataset.tables ?? []).map(table => <span key={table}>{table}</span>)}</div>
+            <button className="primary-button full-button" onClick={() => { setDatasetId(dataset.id); setPage("studio"); }}>Ask this dataset <ArrowUpRight size={14}/></button>
+          </article>) : <article className="surface dataset-empty">
+            <div className="empty-icon"><Database size={21}/></div><h3>No demo datasets generated yet</h3>
+            <p>Generate the synthetic HR, finance and customer-operations databases, then generate the retail demo database. QueryMind will list each available source here.</p>
+            <code>python app/demo/seed_domain_demos.py</code>
+            <code>python app/demo/seed_retail_demo.py</code>
+          </article>}
+        </section>}
+
         {page === "security" && <section className="content-grid security-grid">
           <article className="surface"><div className="surface-heading"><div><span className="section-kicker">AUTHENTICATED SESSION</span><h3>Effective access controls</h3><p>Returned by /api/access-controls.</p></div><ShieldCheck className="large-heading-icon"/></div>
             <div className="security-facts">
@@ -550,7 +558,7 @@ export default function App() {
           </>}
         </section>}
 
-        {page !== "overview" && page !== "studio" && page !== "security" && page !== "observability" && page !== "evaluation" && <section className="surface module-surface">
+        {page !== "overview" && page !== "studio" && page !== "datasets" && page !== "security" && page !== "observability" && page !== "evaluation" && <section className="surface module-surface">
           <div className="module-illustration"><div className="module-orbit"><Sparkles size={31}/></div></div>
           <span className="section-kicker">CAPABILITY WORKSPACE</span>
           <h2>{current.title}</h2>
