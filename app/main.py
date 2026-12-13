@@ -525,3 +525,8 @@ def read_audit(
         "events": recent,
         "count": len(recent),
     }
+
+
+# OpsPilot operational workflows coexist with the governed analytics API.
+from app.app.operations import router as operations_router
+app.include_router(operations_router)
