@@ -318,7 +318,7 @@ export default function App() {
       const response = await fetch("/query", {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-API-Key": apiKey.trim() },
-        body: JSON.stringify({ question: question.trim(), dataset_id: datasetId })
+        body: JSON.stringify({ question: question.trim(), ...(datasets.length ? { dataset_id: datasetId } : {}) })
       });
       const payload = await response.json();
       if (!response.ok) {
@@ -411,6 +411,7 @@ export default function App() {
                 <select id="overview-dataset" className="text-input" value={datasetId} onChange={event => setDatasetId(event.target.value)} disabled={!datasets.length}>
                   {datasets.map(dataset => <option key={dataset.id} value={dataset.id}>{dataset.name}</option>)}
                 </select>
+                {!datasets.length && <p className="muted-note">No demo sources are ready yet. Queries will use the server-configured database until demo datasets are generated.</p>}
                 <label className="field-label" htmlFor="overview-question">YOUR QUESTION</label>
                 <textarea id="overview-question" className="question-input" value={question} onChange={event => setQuestion(event.target.value)} placeholder="e.g. Show monthly revenue trends for the last 12 months..." rows={3}/>
                 <div className="form-bottom"><span>Requires an authenticated API key</span><button className="primary-button" type="submit" disabled={busy || !apiKey.trim() || !question.trim()}><Play size={14} fill="currentColor"/>{busy ? "Executing..." : "Run query"}</button></div>
@@ -448,6 +449,7 @@ export default function App() {
             <select id="studio-dataset" className="text-input" value={datasetId} onChange={event => setDatasetId(event.target.value)} disabled={!datasets.length}>
               {datasets.map(dataset => <option key={dataset.id} value={dataset.id}>{dataset.name}</option>)}
             </select>
+            {!datasets.length && <p className="muted-note">No demo sources are ready yet. Queries will use the server-configured database until demo datasets are generated.</p>}
             <label className="field-label" htmlFor="studio-question">BUSINESS QUESTION</label>
             <textarea id="studio-question" className="question-input studio-question" value={question} onChange={event => setQuestion(event.target.value)} placeholder="Describe the data you want to understand..." rows={4}/>
             <div className="form-bottom"><span>Maximum question length is enforced by the backend.</span><button className="primary-button" type="submit" disabled={busy || !apiKey.trim() || !question.trim()}><Play size={14} fill="currentColor"/>{busy ? "Executing..." : "Execute query"}</button></div>
