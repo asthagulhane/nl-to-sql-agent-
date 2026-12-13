@@ -42,4 +42,4 @@ jobs:
         run: npm install --no-package-lock
       - name: Type-check and build dashboard
         working-directory: frontend
-        run: npm run build
+        run: npm run build:api
