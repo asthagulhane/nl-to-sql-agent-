@@ -549,7 +549,10 @@ def generate_and_run(
     try:
         schema = (
             get_relevant_schema(question)
-            if Path(db_path).resolve() == Path(DATABASE_PATH).resolve()
+            if (
+                Path(db_path).resolve() == Path(DATABASE_PATH).resolve()
+                and Path(db_path).name == "sample.db"
+            )
             else get_schema(db_path)
         )
     except Exception:
