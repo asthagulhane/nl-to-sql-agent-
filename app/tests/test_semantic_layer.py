@@ -44,3 +44,16 @@ class TestSemanticLayer:
     def test_semantic_context_empty_when_no_match(self):
         context = build_semantic_context("Show me every department")
         assert context == ""
+
+
+
+def test_domain_specific_semantic_definitions_are_selected():
+    from app.app.semantic_layer import build_semantic_context
+
+    finance = build_semantic_context("Show approved transaction budget variance", domain="finance")
+    retail = build_semantic_context("Calculate net revenue from completed order", domain="retail")
+    support = build_semantic_context("Average customer satisfaction and resolution time", domain="customer_ops")
+
+    assert "approved transaction" in finance
+    assert "net revenue" in retail
+    assert "customer satisfaction" in support
