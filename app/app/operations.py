@@ -89,6 +89,14 @@ def init_db() -> None:
         CREATE INDEX IF NOT EXISTS idx_tickets_status_priority ON tickets(status,priority);
         CREATE INDEX IF NOT EXISTS idx_tickets_due ON tickets(due_at);
         CREATE INDEX IF NOT EXISTS idx_activity_entity ON activity(entity_type,entity_id,created_at);
+        CREATE TRIGGER IF NOT EXISTS activity_no_update
+        BEFORE UPDATE ON activity BEGIN
+          SELECT RAISE(ABORT, 'activity log is append-only');
+        END;
+        CREATE TRIGGER IF NOT EXISTS activity_no_delete
+        BEFORE DELETE ON activity BEGIN
+          SELECT RAISE(ABORT, 'activity log is append-only');
+        END;
         """)
         count = db.execute("SELECT COUNT(*) FROM services").fetchone()[0]
         if count == 0:
@@ -346,6 +354,7 @@ def _triage_rules(ticket: sqlite3.Row) -> tuple[str, str, list[str]]:
 @router.post("/tickets/{ticket_id}/triage", status_code=201)
 def generate_triage(ticket_id: str, role: str = Depends(current_role)):
     """Create a human-reviewed recommendation with a deterministic fallback."""
+    require_write(role)
     init_db()
     with connect() as db:
         ticket = db.execute("SELECT * FROM tickets WHERE id=?", (ticket_id,)).fetchone()
