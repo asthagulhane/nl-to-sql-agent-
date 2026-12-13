@@ -100,7 +100,7 @@ Run commands from the repository root.
    python -m uvicorn app.main:app --host 127.0.0.1 --port 8010 --env-file app/.env
    ```
 
-6. Build the React frontend with `cd frontend; npm install; npm run build` before starting the API if you want `/ui` to serve the React dashboard locally. Otherwise `/ui` falls back to the legacy HTML interface. The Docker image builds and packages the React frontend automatically. Open [http://127.0.0.1:8010/ui](http://127.0.0.1:8010/ui). The liveness endpoint is [http://127.0.0.1:8010/health](http://127.0.0.1:8010/health); dependency readiness is [http://127.0.0.1:8010/ready](http://127.0.0.1:8010/ready).
+6. To serve the React dashboard from FastAPI locally, run `cd frontend; npm install; npm run build:api; cd ..` before starting the API. This builds the app and copies it into `app/frontend_dist`; otherwise `/ui` falls back to the legacy HTML interface. For hot reload, run the API in one terminal and `cd frontend; npm run dev` in another, then open [http://127.0.0.1:5173](http://127.0.0.1:5173). Vite proxies API requests to port 8000. Open [http://127.0.0.1:8010/ui](http://127.0.0.1:8010/ui) when using the built dashboard. The Docker image builds the React frontend and seeds all four demo databases automatically. The liveness endpoint is [http://127.0.0.1:8010/health](http://127.0.0.1:8010/health); dependency readiness is [http://127.0.0.1:8010/ready](http://127.0.0.1:8010/ready).
 
 ### Example PowerShell API request
 
