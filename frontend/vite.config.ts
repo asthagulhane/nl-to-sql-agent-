@@ -9,6 +9,7 @@ export default defineConfig({
     strictPort: true,
     proxy: {
       "/health": { target: "http://127.0.0.1:8000", changeOrigin: true },
+      "/ready": { target: "http://127.0.0.1:8000", changeOrigin: true },
       "/query": { target: "http://127.0.0.1:8000", changeOrigin: true },
       "/api": { target: "http://127.0.0.1:8000", changeOrigin: true }
     }
