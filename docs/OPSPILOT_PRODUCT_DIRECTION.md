@@ -38,7 +38,8 @@ OpsPilot provides one auditable workflow from intake to resolution.
 - Keep a durable event timeline for every important change.
 
 ### 4. AI-assisted triage and investigation
-- Suggest category, priority, team, and a short rationale from ticket content.
+- Suggest priority and a short rationale from ticket content using Groq when available, with an explainable deterministic fallback.
+- Store recommendation evidence and related-ticket context; require a human accept / dismiss decision before applying priority changes.
 - Retrieve similar historical tickets and approved runbooks.
 - Draft a response or incident update for a human to review.
 - Never silently assign, close, or change priority based only on an LLM response.
@@ -109,7 +110,7 @@ The landing screen should answer: What needs attention now? The most prominent a
 ## Delivery sequence
 
 1. Product shell and domain model: replace the search-first landing page with the operations command center and define ticket / incident / service APIs.
-2. Ticket workflow: implement list, filters, details, create, assignment, comments, state transitions, and audit timeline.
+2. Ticket workflow: implement list, filters, details, create, assignment, comments, state transitions, and audit timeline. (Initial workflow slice delivered.)
 3. SLA and incidents: compute due times, identify at-risk tickets, escalate deterministically, and link tickets to incidents.
 4. AI assistance: add triage suggestions, similar-ticket retrieval, and human-reviewed summaries behind a provider boundary.
 5. Operational reports: build clear metrics and explainable definitions.
