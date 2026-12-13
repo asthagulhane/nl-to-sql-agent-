@@ -96,3 +96,35 @@ def test_ops_incident_ticket_link_and_reports(tmp_path, monkeypatch):
     items = client.get("/api/ops/incidents", headers=headers).json()["items"]
     assert any(x["id"] == incident_id and "OP-1041" in x["ticket_ids"] for x in items)
     assert client.get("/api/ops/reports", headers=headers).status_code == 200
+
+
+def test_triage_is_explainable_and_requires_human_approval(tmp_path, monkeypatch):
+    monkeypatch.setenv("QUERYMIND_ADMIN_API_KEY", "ops-admin-test-key")
+    monkeypatch.setenv("GROQ_API_KEY", "ci-placeholder-not-a-real-key")
+    from app.app import operations
+    from app.main import app
+    monkeypatch.setattr(operations, "DB_PATH", tmp_path / "ops-triage.db")
+    operations.init_db()
+    client = TestClient(app)
+    headers = {"X-API-Key": "ops-admin-test-key"}
+
+    recommendation = client.post("/api/ops/tickets/OP-1042/triage", headers=headers)
+    assert recommendation.status_code == 201
+    data = recommendation.json()
+    assert data["requires_human_approval"] is True
+    assert data["suggested_priority"] in {"P1", "P2", "P3", "P4"}
+    assert data["evidence"]
+    assert data["status"] == "pending"
+
+    before = client.get("/api/ops/tickets/OP-1042", headers=headers).json()
+    assert before["ticket"]["priority"] == "P1"
+    assert before["ticket"]["version"] == 1
+
+    reviewed = client.post(
+        f"/api/ops/tickets/OP-1042/triage/{data['id']}/review",
+        headers=headers,
+        json={"action": "accept", "expected_version": 1},
+    )
+    assert reviewed.status_code == 200
+    assert reviewed.json()["status"] == "accepted"
+    assert reviewed.json()["ticket"]["version"] == 2
