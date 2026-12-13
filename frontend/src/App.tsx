@@ -6,7 +6,9 @@ import {
   Workflow, X, Zap
 } from "lucide-react";
 
+type DatasetOption = { id: string; name: string; domain: string; description: string };
 type QueryPayload = {
+  dataset?: { id?: string; name?: string; domain?: string };
   final_sql?: string | null;
   confidence?: number;
   reasoning?: string;
@@ -99,6 +101,8 @@ export default function App() {
   const [readiness, setReadiness] = useState<Readiness | null>(null);
   const [apiKey, setApiKey] = useState("");
   const [question, setQuestion] = useState("");
+  const [datasets, setDatasets] = useState<DatasetOption[]>([]);
+  const [datasetId, setDatasetId] = useState("hr");
   const [busy, setBusy] = useState(false);
   const [queryResult, setQueryResult] = useState<QueryPayload | null>(null);
   const [queryError, setQueryError] = useState("");
@@ -113,6 +117,25 @@ export default function App() {
   const [evaluationLoading, setEvaluationLoading] = useState(false);
   const [connectionError, setConnectionError] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/datasets")
+      .then(response => {
+        if (!response.ok) throw new Error("Dataset catalog unavailable");
+        return response.json();
+      })
+      .then(data => {
+        if (!active) return;
+        const available = Array.isArray(data.datasets) ? data.datasets as DatasetOption[] : [];
+        setDatasets(available);
+        if (available.length && !available.some(item => item.id === datasetId)) {
+          setDatasetId(available[0].id);
+        }
+      })
+      .catch(() => { if (active) setDatasets([]); });
+    return () => { active = false; };
+  }, []);
 
   const rows = queryResult?.results ?? [];
   const columns = useMemo(() => [...new Set(rows.flatMap(row => Object.keys(row)))], [rows]);
@@ -236,7 +259,7 @@ export default function App() {
       const response = await fetch("/query", {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-API-Key": apiKey.trim() },
-        body: JSON.stringify({ question: question.trim() })
+        body: JSON.stringify({ question: question.trim(), dataset_id: datasetId })
       });
       const payload = await response.json();
       if (!response.ok) {
@@ -324,6 +347,10 @@ export default function App() {
             <article className="surface query-launch">
               <div className="surface-heading"><div><span className="section-kicker">START EXPLORING</span><h3>Ask your data a question</h3><p>Go from business question to inspectable SQL.</p></div><div className="heading-symbol"><Sparkles size={19}/></div></div>
               <form onSubmit={runQuery}>
+                <label className="field-label" htmlFor="overview-dataset">DATA SOURCE</label>
+                <select id="overview-dataset" className="text-input" value={datasetId} onChange={event => setDatasetId(event.target.value)} disabled={!datasets.length}>
+                  {datasets.map(dataset => <option key={dataset.id} value={dataset.id}>{dataset.name}</option>)}
+                </select>
                 <label className="field-label" htmlFor="overview-question">YOUR QUESTION</label>
                 <textarea id="overview-question" className="question-input" value={question} onChange={event => setQuestion(event.target.value)} placeholder="e.g. Show monthly revenue trends for the last 12 months..." rows={3}/>
                 <div className="form-bottom"><span>Requires an authenticated API key</span><button className="primary-button" type="submit" disabled={busy || !apiKey.trim() || !question.trim()}><Play size={14} fill="currentColor"/>{busy ? "Executing..." : "Run query"}</button></div>
@@ -357,13 +384,17 @@ export default function App() {
         {page === "studio" && <section className="surface studio-surface">
           <div className="surface-heading"><div><span className="section-kicker">NATURAL LANGUAGE TO SQL</span><h3>Query workspace</h3><p>Requests are processed by your existing authenticated FastAPI pipeline.</p></div><span className="response-tag">GOVERNED EXECUTION</span></div>
           <form onSubmit={runQuery}>
+            <label className="field-label" htmlFor="studio-dataset">DATA SOURCE</label>
+            <select id="studio-dataset" className="text-input" value={datasetId} onChange={event => setDatasetId(event.target.value)} disabled={!datasets.length}>
+              {datasets.map(dataset => <option key={dataset.id} value={dataset.id}>{dataset.name}</option>)}
+            </select>
             <label className="field-label" htmlFor="studio-question">BUSINESS QUESTION</label>
             <textarea id="studio-question" className="question-input studio-question" value={question} onChange={event => setQuestion(event.target.value)} placeholder="Describe the data you want to understand..." rows={4}/>
             <div className="form-bottom"><span>Maximum question length is enforced by the backend.</span><button className="primary-button" type="submit" disabled={busy || !apiKey.trim() || !question.trim()}><Play size={14} fill="currentColor"/>{busy ? "Executing..." : "Execute query"}</button></div>
           </form>
           {queryError && <div className="inline-error">{queryError}</div>}
           {queryResult && <div className="result-stack">
-            <div className="result-heading"><div><span className="section-kicker">EXECUTION OUTPUT</span><h3>Generated SQL</h3></div><span className="response-tag">{queryResult.row_count ?? rows.length} ROWS</span></div>
+            <div className="result-heading"><div><span className="section-kicker">EXECUTION OUTPUT</span><h3>Generated SQL</h3></div><span className="response-tag">{queryResult.dataset?.name ?? "SELECTED DATA"} · {queryResult.row_count ?? rows.length} ROWS</span></div>
             <pre className="sql-block">{queryResult.final_sql ?? "No SQL returned by the backend."}</pre>
             {queryResult.reasoning && <div className="reasoning-box"><strong>Agent reasoning</strong><p>{queryResult.reasoning}</p></div>}
             {queryResult.confidence !== undefined && <div className="confidence-row"><span>Model confidence</span><strong>{queryResult.confidence}/10</strong></div>}
