@@ -46,3 +46,10 @@
 .result-chart-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#5d85ff,#69d7ce)}
 .result-chart-row>strong{font-size:9px;color:#d7e2f5;text-align:right;font-variant-numeric:tabular-nums}
 @media(max-width:520px){.result-chart-row{grid-template-columns:80px minmax(55px,1fr) 60px;gap:7px}}
+
+
+/* Statistical anomaly signals */
+.ml-insights{margin:0 0 18px;padding:16px;border:1px solid #51452d;border-radius:11px;background:linear-gradient(145deg,#292416,#171b27)}
+.ml-insights .decision-brief-header{margin-bottom:12px}
+.ml-insights .decision-brief-header h3{font:600 14px "Space Grotesk",sans-serif;color:#f0e1b9;margin:6px 0 0}
+.ml-insights .decision-brief-note{color:#b4a77e}
