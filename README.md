@@ -49,8 +49,7 @@ No Kafka, Kubernetes or microservices have been added merely for résumé keywor
 3. Start the API from the repository root:
 
 ```bash
-cd app
-uvicorn main:app --reload --port 8000
+uvicorn app.main:app --reload --port 8000
 ```
 
 4. In another terminal, start the frontend:
@@ -97,8 +96,7 @@ The transition endpoint requires `expected_version`; invalid state changes retur
 Run the backend suite:
 
 ```bash
-cd app
-pytest -q
+python -m pytest -q app/tests
 ```
 
 Run the frontend typecheck and production build:
