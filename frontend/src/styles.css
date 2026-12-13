@@ -53,3 +53,15 @@
 .ml-insights .decision-brief-header{margin-bottom:12px}
 .ml-insights .decision-brief-header h3{font:600 14px "Space Grotesk",sans-serif;color:#f0e1b9;margin:6px 0 0}
 .ml-insights .decision-brief-note{color:#b4a77e}
+
+
+/* Functional dataset catalogue */
+.dataset-grid{grid-template-columns:repeat(auto-fit,minmax(270px,1fr))}
+.dataset-card{display:flex;flex-direction:column;min-height:245px}
+.dataset-card .full-button{margin-top:auto}
+.dataset-tables{display:flex;flex-wrap:wrap;gap:6px;margin:7px 0 18px}
+.dataset-tables span{border:1px solid #2a3a56;background:#0b1424;color:#9eafcb;border-radius:6px;padding:5px 7px;font-size:8px}
+.dataset-empty{grid-column:1/-1;display:grid;justify-items:start;gap:10px}
+.dataset-empty h3{font:600 15px "Space Grotesk",sans-serif;margin:0;color:#e7efff}
+.dataset-empty p{max-width:620px;font-size:10px;line-height:1.8;color:#94a3bf;margin:0}
+.dataset-empty code{padding:7px 9px;border:1px solid #293751;border-radius:7px;background:#0a1221;color:#a9c9ff;font-size:9px}
