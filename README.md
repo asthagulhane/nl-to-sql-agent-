@@ -152,3 +152,19 @@ Run `python -m pytest -q app/tests` locally. GitHub Actions is intended to run t
 ## Security boundaries and future work
 
 See [SECURITY.md](SECURITY.md). Before production use, the project needs deployment-grade secret management, HTTPS, shared rate limiting across workers, persistent/shared security-event storage, monitoring, backup and recovery, and load testing. The sample database and local configuration are for development and demonstration.
+
+
+## Multi-domain demo datasets
+
+QueryMind supports a server-side allowlist of demo datasets. The browser sends a dataset ID; it never supplies a database path. The API resolves IDs to known files and executes through the existing read-only SQLite connection and role-based authorizer.
+
+Generate the synthetic domain databases from the repository root:
+
+```powershell
+python app/demo/seed_domain_demos.py
+python app/demo/seed_retail_demo.py
+```
+
+This creates HR, finance, customer-operations, and retail demo databases under `app/demo/`. The records are deterministic synthetic data and contain no real people or customer records. The original `app/sample.db` remains untouched for legacy API requests that omit `dataset_id`.
+
+The UI lists only datasets whose database files exist. If the generators have not been run, the corresponding domain will not appear in the selector.
