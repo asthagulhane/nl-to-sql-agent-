@@ -14,8 +14,8 @@ DATASET_SPECS = {
         "name": "Workforce analytics",
         "domain": "hr",
         "description": "Employee, department and workforce information.",
-        "filename": None,
-        "tables": ["employees"],
+        "filename": "hr_analytics.db",
+        "tables": ["employees", "attendance", "performance_reviews"],
     },
     "retail": {
         "name": "Retail performance",
@@ -43,12 +43,25 @@ DATASET_SPECS = {
 
 def resolve_dataset(dataset_id: str | None, default_db_path: str | Path) -> dict[str, Any]:
     """Resolve a client dataset ID to a known, existing database file."""
-    key = (dataset_id or "hr").strip().lower()
+    if dataset_id is None:
+        configured_path = Path(default_db_path).resolve()
+        configured_name = configured_path.name.lower()
+        configured_domain = "retail" if configured_name == "retail_analytics.db" else "hr"
+        return {
+            "id": "configured",
+            "name": "Configured database",
+            "domain": configured_domain,
+            "description": "The database configured by the server operator.",
+            "db_path": str(configured_path),
+            "tables": [],
+        }
+
+    key = dataset_id.strip().lower()
     if key not in DATASET_SPECS:
         raise ValueError("Unknown dataset. Choose one of the available datasets.")
 
     spec = DATASET_SPECS[key]
-    db_path = Path(default_db_path) if spec["filename"] is None else DEMO_DIR / spec["filename"]
+    db_path = DEMO_DIR / spec["filename"]
     db_path = db_path.resolve()
 
     if not db_path.is_file():
