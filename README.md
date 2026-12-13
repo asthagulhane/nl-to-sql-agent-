@@ -76,13 +76,15 @@ All operational endpoints are under `/api/ops` and require the existing `X-API-K
 - `PATCH /api/ops/tickets/{ticket_id}`
 - `POST /api/ops/tickets/{ticket_id}/transition`
 - `POST /api/ops/tickets/{ticket_id}/comments`
+- `POST /api/ops/tickets/{ticket_id}/triage`
+- `POST /api/ops/tickets/{ticket_id}/triage/{recommendation_id}/review`
 - `GET|POST /api/ops/incidents`
 - `POST /api/ops/incidents/{incident_id}/tickets`
 - `GET /api/ops/services`
 - `GET /api/ops/reports`
 - `GET /api/ops/activity`
 
-The transition endpoint requires `expected_version`; invalid state changes return 422 and stale updates return 409. Viewer credentials cannot create, assign, comment or transition tickets. Never put real API keys in source control or share them in chat.
+The transition and triage-review endpoints require `expected_version`; invalid state changes return 422 and stale updates return 409. Triage recommendations include evidence and remain pending until an analyst/admin approves or dismisses them. Viewer credentials cannot create, assign, comment or transition tickets. Never put real API keys in source control or share them in chat.
 
 ## Engineering notes
 
