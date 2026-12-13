@@ -26,6 +26,7 @@ PROJECT_ROOT = BASE_DIR.parent
 load_dotenv(PROJECT_ROOT / ".env", override=False)
 
 from app.app.llm_service import DATABASE_PATH, generate_and_run
+from app.app.datasets import list_available_datasets, resolve_dataset
 from app.app.governance import (
     mask_results,
     log_audit_entry,
@@ -94,6 +95,7 @@ class QuestionRequest(BaseModel):
     )
 
     question: str
+    dataset_id: str | None = None
 
 
 # ---------------------------------------------------------
@@ -106,6 +108,12 @@ def read_root():
         "message": "QueryMind NL-to-SQL Agent is alive!",
         "version": "1.2.0",
     }
+
+
+@app.get("/api/datasets")
+def read_datasets():
+    """List available, allowlisted demo datasets without exposing file paths."""
+    return {"datasets": list_available_datasets(DATABASE_PATH)}
 
 
 @app.get("/health")
@@ -359,11 +367,26 @@ def query(
             },
         )
 
-    # 5. Generate and execute SQL through the existing pipeline.
+    # 5. Resolve a client-supplied dataset ID through the server-side allowlist.
+    try:
+        dataset = resolve_dataset(request.dataset_id, DATABASE_PATH)
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    except FileNotFoundError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+
+    # 6. Generate and execute SQL through the existing governed pipeline.
     result = generate_and_run(
         question,
         role=role,
+        db_path=dataset["db_path"],
+        domain=dataset["domain"],
     )
+    result["dataset"] = {
+        "id": dataset["id"],
+        "name": dataset["name"],
+        "domain": dataset["domain"],
+    }
 
     # 6. Apply defense-in-depth result masking.
     if result.get("results") is not None:
