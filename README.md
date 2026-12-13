@@ -27,6 +27,12 @@ QueryMind is a FastAPI application that converts natural-language analytics ques
 - LLM-assisted SQL correction for eligible execution failures
 - JSONL audit trail and security-event feed
 - Pytest API and security tests
+- Allowlisted multi-domain demo data packs for HR, retail, finance, and customer operations
+- Domain-aware business glossary with approved definitions and synonym matching
+- Evidence-backed decision briefs computed from authorized, masked query results
+- Lightweight automatic category/metric charts in the React workspace
+- Bounded Isolation Forest anomaly screening with minimum-sample and truncation caveats
+- Multi-domain SQL result-equivalence regression cases
 - Deterministic synthetic retail analytics data pack (customers, orders, products, support, sessions)
 - Configurable SQLite database path via `QUERYMIND_DATABASE_PATH`
 - GitHub Actions workflow and Docker packaging
@@ -57,7 +63,12 @@ SQL validation + governance
         +--> Query timeout + row cap
         |
         v
-Result masking --> JSON response
+Result masking --> Evidence-backed decision brief
+        |
+        +--> Bounded anomaly screening (Isolation Forest)
+        |
+        v
+      JSON response
         |
         +--> Audit log / security events
 ```
