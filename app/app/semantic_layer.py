@@ -2,9 +2,9 @@
 
 Definitions are static application policy, not model-generated instructions.
 """
-from typing import Dict, List
+from typing import Any, Dict, List
 
-DOMAIN_DEFINITIONS: Dict[str, Dict[str, Dict[str, str]]] = {
+DOMAIN_DEFINITIONS: Dict[str, Dict[str, Dict[str, Any]]] = {
     "hr": {
         "engineering employee": {
             "description": "An employee who belongs to the Engineering department.",
