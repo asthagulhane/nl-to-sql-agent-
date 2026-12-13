@@ -21,7 +21,7 @@ def _configure_viewer(monkeypatch):
 def test_query_can_export_governed_results_as_excel_friendly_csv(monkeypatch):
     _configure_viewer(monkeypatch)
 
-    def fake_generate_and_run(question, role="viewer"):
+    def fake_generate_and_run(question, role="viewer", **kwargs):
         assert role == "viewer"
         return {
             "final_sql": "SELECT customer_name, note FROM demo",
@@ -62,7 +62,7 @@ def test_query_defaults_to_json_response(monkeypatch):
     monkeypatch.setattr(
         main,
         "generate_and_run",
-        lambda question, role="viewer": {
+        lambda question, role="viewer", **kwargs: {
             "final_sql": "SELECT 1",
             "results": [{"value": 1}],
             "error": None,
